@@ -1,5 +1,5 @@
 // node tests/test.js
-const S = require('../js/sim.js'), AI = require('../js/ai.js'), RB = require('../js/rollback.js'), assert = require('assert');
+const S = require('../js/sim.js'), AI = require('../js/ai.js'), RB = require('../js/rollback.js'), E = require('../js/ecole.js'), assert = require('assert');
 const run = (g, n, a = 0, b = 0, ev) => { for (let i = 0; i < n; i++) S.step(g, a, b, ev); return g; };
 const ready = (d = 200, a = {}, b = {}) => { const g = run(S.create(), 80); Object.assign(g.p[0], { x: -d / 2, w: 'fleuret' }, a); Object.assign(g.p[1], { x: d / 2, w: 'fleuret' }, b); return g; };
 const T = (n, f) => { f(); console.log('ok  ' + n); };
@@ -269,6 +269,12 @@ T('garde tenue : arrête moyen et haut, percée par le bas, la glissade et le sa
       assert.equal(r.g.p[1].s, 'dead', kind + ' ' + w); }
   }
 });
+T('garde tenue : elle arrête l’épée à deux mains, mais y laisse son arme ; pas contre les autres', () => {
+  for (const w of ['sabre', 'fleuret', 'katana', 'poignard', 'deuxmains']) { const g = ready(130, { w, st: 1 }, { w: 'sabre', st: 1 }), e = []; run(g, 30, 0, S.G); run(g, 1, S.A, S.G); run(g, 30, 0, S.G, t => e.push(t)); assert.notEqual(g.p[1].s, 'dead', w); assert.equal(e.includes('disarm'), w === 'deuxmains', w); assert.equal(g.p[1].w, w === 'deuxmains' ? null : 'sabre', w); assert(g.p[0].w, w); }
+});
+T('entraînement : aucune épée ne vole pendant les leçons de garde, et la parade ne vise pas un coup bas', () => {
+  for (const kat of [false, true]) for (const l of [1, 2, 4]) { const e = new E(kat, 0); e.va(l); const nom = e.lecon.nom; for (let i = 0; i < 4000 && e.lecon.nom === nom; i++) { const [a, b] = e.g.p; e.pas(l === 1 ? (a.st === b.st || e.n % 8 > 1 ? 0 : a.st < b.st ? S.U : S.D) : l === 2 ? S.G : b.s === 'attack' && b.t === 2 ? S.G : 0, (t, d) => { assert(t !== 'disarm', nom); if (l > 1 && t === 'swing' && d.i === 1) assert(b.st > 0, nom); }); } assert.notEqual(e.lecon.nom, nom); }
+});
 T('garde tenue : ni course, ni parade en martelant, et le coup part plus tard', () => {
   let g = ready(600); run(g, 60, S.R | S.G); assert(Math.abs(g.p[0].vx) <= S.BLOC.pas);
   const depart = tenu => { const g = ready(135, { w: 'sabre', st: 2 }, { st: 0, w: null }); run(g, 30, tenu ? S.G : 0); let n = 0; run(g, 1, S.A); while (g.p[1].s === 'free' && n++ < 60) run(g, 1); return n; }; assert(depart(1) >= depart(0) + 6, depart(1) + ' ' + depart(0));
@@ -277,7 +283,7 @@ T('garde tenue : ni course, ni parade en martelant, et le coup part plus tard', 
 T('coup en reculant : il touche, et on finit plus loin', () => {
   for (const w of ['sabre', 'fleuret', 'katana', 'poignard', 'deuxmains']) { const g = ready(100, { w, st: 1 }, { w: null }), x = g.p[0].x; run(g, 1, S.L | S.A); run(g, 40, S.L); assert.equal(g.p[1].s, 'dead', w); assert(g.p[0].x < x - 25, w + ' ' + (g.p[0].x - x)); }
 });
-const F = require('../js/film.js'), E = require('../js/ecole.js');
+const F = require('../js/film.js');
 T('variantes : poignards, un seul spécial, lancers uniquement', () => {
   const partie = (v, kat, n = 5000) => { const g = S.create(kat, 0, v), ia = [new AI(0, 'normal'), new AI(1, 'normal')], h = {}, w = new Set(); let sp = [0, 0]; for (let i = 0; i < n && g.phase !== 'over'; i++) { S.step(g, ia[0].think(g), ia[1].think(g), (t, d) => { if (t === 'kill') h[d.how] = (h[d.how] || 0) + 1; if (t === 'spec') sp[d.i]++; }); for (const f of g.p) if (f.w) w.add(f.w); } return { g, h, w, sp }; };
   let r = partie(1, false); assert.deepEqual([...r.w], ['poignard']); assert.deepEqual([...partie(1, true).w], ['katana']);

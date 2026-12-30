@@ -12,7 +12,7 @@
     { nom: 'Bloquer', but: 3, x: [-76, 76], dit: k => `Il va frapper en garde ${NOM[HAUT[k % 3]]}. Reste sur place et mets ta garde à la même hauteur : le coup s’arrête sur ta lame.`, lui: frappe, bloc: true },
     { nom: 'Tenir la garde', but: 3, x: [-76, 76], dit: () => 'Maintiens le bouton de garde (H, M, 3 du pavé ou gâchette gauche) : il arrête les coups moyens et hauts sans choisir la hauteur. Mais tu ne cours plus, et ton coup part plus lentement.', lui: (g, f, n, k) => frappe(g, f, n, k % 2), tenir: true },
     { nom: 'Percer la garde', but: 3, x: [-190, 80], dit: () => 'Il ne lâche plus sa garde. Elle ne couvre ni les jambes ni le dessus : attaque en garde basse, en glissade, ou en sautant.', lui: (g, f, n) => n < 5 ? 0 : G, ok: (n, d) => n === 'kill' && d.i === 1 && d.how === 'lame' },
-    { nom: 'La parade', but: 3, x: [-76, 76], dit: () => 'Lève ta garde au moment où son coup part : tu pares à n’importe quelle hauteur, et il reste ouvert. Riposte aussitôt.', lui: frappe, ok: (n, d) => n === 'parade' && d.i === 0 },
+    { nom: 'La parade', but: 3, x: [-76, 76], dit: () => 'Lève ta garde au moment où son coup part : son arme est rejetée et il reste ouvert. Riposte aussitôt. Garde-la baissée entre deux essais.', lui: (g, f, n, k) => frappe(g, f, n, k % 2), ok: (n, d) => n === 'parade' && d.i === 0 },
     { nom: 'Tenir la pointe', but: 2, x: [-160, 400], dit: () => 'Il fonce sur toi. Ne bouge plus et garde ta lame tendue vers lui.', lui: (g, f, n) => n < 70 ? 0 : L, ok: (n, d) => n === 'kill' && d.i === 1 && d.how === 'empale', max: 330 },
     { nom: 'Lancer son arme', but: 2, x: [-190, 200], nu: true, dit: () => 'Maintiens haut jusqu’à ce que ton bras se lève, puis attaque.', lui: () => 0, ok: (n, d) => n === 'kill' && d.i === 1 && d.how === 'jet' },
     { nom: 'Le coup spécial', but: 2, x: [-140, 130], sp: true, dit: () => 'Ta jauge est pleine. Appuie sur attaque + saut en même temps, sans trop t’éloigner.', lui: (g, f, n) => cran(f, 1, n), ok: (n, d) => n === 'kill' && d.i === 1 && d.how === 'spec' },
@@ -32,6 +32,7 @@
       if (!this.att) this.gagne = false;
       const lui = b.s === 'dead' || this.fin ? 0 : l.lui(g, b, this.n, this.k); if (l.nu) b.w = null; else if (!b.w && b.s === 'free') b.w = this.kat ? 'katana' : 'sabre';   // désarmé : il reprend une lame aussitôt
       if (!a.w && a.s === 'free' && ++this.nu > 80) { this.nu = 0; a.w = this.kat ? 'katana' : 'sabre'; ev('pick', { i: 0 }); }
+      if (l.but) a.cool = b.cool = 2;                              // pas de désarmement pendant les leçons : une épée volerait sans raison
       S.step(g, touches, lui, (n, d) => {
         ev(n, d); if (n === 'clang') clang = true;
         if (l.ok && l.ok(n, d)) this.reussi();

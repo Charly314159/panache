@@ -29,6 +29,7 @@
           if (this.gibs.length > 14) this.gibs.shift(); this.say(d.x, d.y - 115, Mots.mort(d));
         }
       }
+      if (n === 'disarm') this.say(d.x, d.y - 60, 'Désarmé !');
       if (n === 'clang' || n === 'disarm') { this.star(d.x, d.y, n === 'clang' ? 0.8 : 1.1); this.shake = Math.max(this.shake, 5); }
       if (n === 'spec') { this.banner = { i: d.i, t: 0, s: ({ katana: KATA[d.kv], deuxmains: 'Séisme', fleuret: 'Mille piqûres', arc: 'Averse noire', sabre: 'Moulinet rouge', poignard: 'Dans ton ombre' })[d.w] }; }
       if (n === 'estoc') this.shake = Math.max(this.shake, 4);
