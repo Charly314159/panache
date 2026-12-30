@@ -206,11 +206,12 @@
   const height = f => f.s === 'hang' ? 160 : f.s === 'down' || f.s === 'pin' || f.s === 'slide' || f.s === 'slash' ? 40 : f.s === 'attack' && f.w && f.st === 0 && dessous(f) ? 58 : f.s === 'attack' && f.w === 'fleuret' && f.st === 1 && f.t > 4 && f.t < 20 ? 84 : f.crouch ? CROUCH_H : BODY_H;
   const bladeY = f => f.y - (f.crouch ? 34 : STANCE_H[f.st]);
   const dirOf = i => i ? -1 : 1;
-  const guarding = f => f.w && !isBow(f) && f.s === 'free' && !f.raised && f.ground && !f.dos;
+  const court = f => f.s === 'free' && f.ground && !f.crouch && f.vx * f.f > 400;   // pleine course : lame rangée derrière soi, la garde ne protège plus et ne menace plus
+  const guarding = f => !court(f) && f.w && !isBow(f) && f.s === 'free' && !f.raised && f.ground && !f.dos;
 
   // Hauteur d'un coup ou d'une garde : 0 basse, 1 moyenne, 2 haute
   const zone = f => f.s === 'air' || f.s === 'dive' ? 2 : f.s === 'slide' || f.s === 'slash' || f.crouch ? 0 : f.st;
-  const guards = f => f.w && !isBow(f) && f.s === 'free' && f.ground && !f.dos;   // peut parer (même le bras levé pour lancer)
+  const guards = f => !court(f) && f.w && !isBow(f) && f.s === 'free' && f.ground && !f.dos;   // peut parer (même le bras levé pour lancer)
   const same = (f, o) => Math.abs(bladeY(f) - bladeY(o)) < 17 || zone(f) === zone(o) && Math.abs(f.y - o.y) <= 50;   // même ligne, y compris d'une marche à l'autre
   const engaged = f => f.w && !isBow(f) && (f.s === 'attack' ? f.t <= timing(f).wu + timing(f).act : f.s === 'air' ? f.t <= AIR[f.w].wu + AIR_ACT : f.s === 'slash' && f.t <= SLASH.wu + SLASH.act);
   const block = (o, z) => { o.blk = 16; o.bz = z; };             // geste de parade
@@ -254,7 +255,7 @@
 
   function think(g, f, o, inp, ev) {
     const press = inp & ~f.prev; f.prev = inp;
-    f.t++; f.set = f.s === 'free' ? f.set + 1 : 0;               // depuis quand la garde est stable
+    f.t++; f.set = f.s === 'free' && !court(f) ? f.set + 1 : 0;               // depuis quand la garde est stable
     if (f.inv > 0) f.inv--; if (f.cool > 0) f.cool--; if (f.nog > 0) f.nog--; if (f.rip > 0) f.rip--; if (f.blk > 0) f.blk--;
     if (f.s === 'lutte') { f.vx = 0; f.abuf = f.jbuf = 0; if (press & A && g.lu) g.lu.n[f.i]++; return; }   // lames bloquées : on martèle
     if (f.jbuf > 0) f.jbuf--; if (f.abuf > 0) f.abuf--;
@@ -609,12 +610,13 @@
     }
     // Empalement : au sol, au même niveau, et la pointe en plein corps. Par-dessus (saut) ou par-dessous (accroupi), on passe.
     const adv = -o.vx * f.f, gap = o.y - bladeY(f);
-    if (guarding(f) && f.set > 7 && o.ground && Math.abs(o.y - f.y) < 20 && gap > 20 && gap < height(o) - 12 && (o.s === 'free' || o.s === 'attack' && !o.hit)
-      && adv > 40 && d > 14 && d < idleReach(f) + 2 && !(guarding(o) && o.f === -f.f && same(f, o))) {
+    if (guarding(f) && f.set > 4 && o.ground && Math.abs(o.y - f.y) < 20 && gap > 20 && gap < height(o) - 12 && (o.s === 'free' || o.s === 'attack' && !o.hit)
+      && adv > 40 && d > 14 && d < idleReach(f) + 2 + (adv > 400 ? adv / 60 : 0) && !(guarding(o) && o.f === -f.f && same(f, o))) {
       o.imp++;
-      if (adv > 400) return o.imp > 2 ? 'empale' : null;         // en pleine course : presque aussitôt
+      if (court(o)) return 'empale';                             // en pleine course : aussitôt, quelle que soit sa garde
+      if (adv > 400) return o.imp > 2 ? 'empale' : null;
       if (o.s === 'free') o.vx = -f.f * 70;                      // au pas : piqué et freiné, on peut encore reculer
-      return o.imp > 20 ? 'empale' : o.imp === 1 ? 'pique' : null;
+      return o.imp > 14 ? 'empale' : o.imp === 1 ? 'pique' : null;
     }
     if (o.imp && f.s === 'free') o.imp = 0;
     return null;
@@ -779,6 +781,6 @@
   const Sim = { ARENES, charge, piege, danger, LAME, MARTEAU, OUVRE, cache, surface, NOIR,
     get carte() { return carte; }, get ZONES() { return ZONES; }, get DOORS() { return DOORS; }, get PIEGES() { return PIEGES; }, get LEDGES() { return LEDGES; }, get FLOORS() { return FLOORS; }, get PLATS() { return PLATS; }, get GOAL() { return GOAL; }, get GATE() { return GATE; }, get WORLD_END() { return WORLD_END; },
     cloison, KATA, ENCRE, specOf, garde, RAIN, rainX, SPEC, DOOM, WAVE, AIR, SLASH, zone, guards, THROW, HANG, CLIMB, EXEC, DT, L, R, U, D, A, J, VIEW_W, HALF, STANCE_H, WEAPONS, ORDER, RUN,
-    COUPS, coup, elan, create, step, clone, checksum, floorAt, timing, PARADE, idleReach, lungeReach, bladeY, height, dirOf, guarding };
+    COUPS, coup, elan, court, create, step, clone, checksum, floorAt, timing, PARADE, idleReach, lungeReach, bladeY, height, dirOf, guarding };
   if (typeof module !== 'undefined') module.exports = Sim; else root.Sim = Sim;
 })(typeof window !== 'undefined' ? window : globalThis);

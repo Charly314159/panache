@@ -7,10 +7,10 @@
   // lit : devine la ligne d'après les habitudes de l'adversaire ; feinte : change de ligne juste avant de frapper ; ruse : coups spéciaux, lancers, bonds
   // para : parades au bon moment ; port : justesse de la distance de frappe ; gliss : course enchaînée en glissade ; mash : appuis par seconde quand les lames se bloquent
   const LEVELS = {
-    facile:    { lag: 28, parry: 0.08, aggr: 0.016, wild: 0.001, pick: 48, arme: 24, souffle: 55, punit: 0, lit: 0, feinte: 0, ruse: 0.15, para: 0.2, port: 0, gliss: 0, mash: 4 },
-    normal:    { lag: 20, parry: 0.45, aggr: 0.050, wild: 0.006, pick: 24, arme: 7, souffle: 14, punit: 0.03, lit: 0.1, feinte: 0, ruse: 0.7, para: 0.5, port: 6, gliss: 0.01, mash: 5.5 },
-    difficile: { lag: 14, parry: 0.9, aggr: 0.130, wild: 0.006, pick: 13, arme: 0, souffle: 0, punit: 0.2, lit: 0.5, feinte: 0.25, ruse: 1, para: 0.75, port: 14, gliss: 0.05, mash: 7 },
-    maitre:    { lag: 12, parry: 1, aggr: 0.280, wild: 0.002, pick: 9, arme: 0, souffle: 0, punit: 0.5, lit: 0.9, feinte: 0.4, ruse: 1, para: 0.95, port: 34, gliss: 0.25, mash: 8.2 }
+    facile:    { lag: 28, pal: 0, parry: 0.08, aggr: 0.016, wild: 0.001, pick: 48, arme: 24, souffle: 55, punit: 0, lit: 0, feinte: 0, ruse: 0.15, para: 0.2, port: 0, gliss: 0, mash: 4 },
+    normal:    { lag: 20, pal: 0.35, parry: 0.45, aggr: 0.050, wild: 0.006, pick: 24, arme: 7, souffle: 14, punit: 0.03, lit: 0.1, feinte: 0, ruse: 0.7, para: 0.5, port: 6, gliss: 0.01, mash: 5.5 },
+    difficile: { lag: 14, pal: 0.5, parry: 0.9, aggr: 0.130, wild: 0.006, pick: 13, arme: 0, souffle: 0, punit: 0.2, lit: 0.5, feinte: 0.25, ruse: 1, para: 0.75, port: 14, gliss: 0.05, mash: 7 },
+    maitre:    { lag: 12, pal: 0.6, parry: 1, aggr: 0.280, wild: 0.002, pick: 9, arme: 0, souffle: 0, punit: 0.5, lit: 0.9, feinte: 0.4, ruse: 1, para: 0.95, port: 34, gliss: 0.25, mash: 8.2 }
   };
   for (const k in LEVELS) LEVELS[k].react = Math.round(LEVELS[k].lag * 0.7);   // rythme des décisions
   // Où mène un saut ou une chute ? Même physique que le jeu. Vrai si l'on retombe sur du solide ou contre un rebord.
@@ -155,6 +155,10 @@
           this.careful = rnd() < 0.62 + c.parry * 0.42;
           this.want = devine();
         }
+        // Tenir la pointe : il fonce droit dessus, on garde la lame tendue sur une autre ligne. À lui de prendre la même garde, de sauter ou de s'arrêter
+        const fonce = o.s === 'free' && o.ground && !o.crouch && (o.vx * d < -90 || o.imp > 0) && ad < 340;
+        if (!fonce) { this.pal = 0; this.pv = 0; } else if (!this.pv && S.guarding(f) && ad > S.idleReach(f)) { this.pv = 1; if (rnd() < c.pal) { this.pal = 60; if (f.st === o.st) this.want = f.st === 1 ? (rnd() < 0.5 ? 0 : 2) : 1; else this.want = f.st; } }
+        if (this.pal > 0 && S.guarding(f)) { this.pal--; if (this.tap > 0) this.tap--; else if (f.st !== this.want) { this.tap = 5; return f.st < this.want ? S.U : S.D; } return 0; }
         const open = !S.guarding(o) || Math.abs(S.bladeY(f) - S.bladeY(o)) > 17;
         if (f.s === 'free' && f.ground && f.w && f.w !== 'arc' && o.s === 'attack' && o.w && o.w !== 'arc' && ad < reach + 8 && o.t > S.timing(o).wu + S.timing(o).act - late && rnd() < c.punit) { this.rest = c.react; return S.A; }   // il a frappé dans le vide
         if (f.s === 'free' && f.ground && f.w && f.w !== 'arc' && !this.rest && ad < reach + 4 && !open && rnd() < c.feinte * 0.12) { this.fe = 8; return 0; }
@@ -168,7 +172,7 @@
         if (Math.abs(f.vx) > 420 && ad < 230 && f.y === o.y && rnd() < 0.05 * c.ruse) this.slide = 3;
       }
       // Ne pas s'embrocher : si la lame d'en face barre la route, prendre sa ligne avant d'avancer
-      if (go === to && alive && S.guarding(o) && o.f === -to && this.careful !== false && ad < S.idleReach(o) + 70 && !(m & S.A) && Math.abs(S.bladeY(o) - S.bladeY(f)) > 16) { go = ad < S.idleReach(o) + 22 ? -to : 0; if (f.w) this.want = o.st; }
+      if (go === to && alive && S.guarding(o) && o.f === -to && this.careful !== false && ad < S.idleReach(o) + (S.court(f) ? 130 : 70) && !(m & S.A) && (S.court(f) || Math.abs(S.bladeY(o) - S.bladeY(f)) > 16)) { go = ad < S.idleReach(o) + 22 ? -to : 0; if (f.w) this.want = o.st; }
       if (this.slide > 0) { this.slide--; m |= S.D; }
       // Navigation : trous et marches
       if (go && (!alive || ad > 200)) this.cross = go;

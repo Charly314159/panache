@@ -121,8 +121,11 @@
       }
       if (f.crouch) { P.hy = -28; P.le = 0.62; P.ax = 27; P.bx = -25; P.hd = -0.4; P.qy = -44; P.qx = -30; if (!f.w) { P.hy = -24; P.le = 0.95; P.px = 24; P.py = -7; P.qx = -14; P.qy = -34; P.hd = -0.2; } }
       if (!f.ground && f.s === 'free') { const up = f.vy < 0; P.hy = -58; P.ax = up ? 20 : 13; P.ay = up ? -30 : -6; P.bx = up ? -20 : -22; P.by = up ? -4 : -22; P.qx = -28; P.qy = up ? -70 : -112; P.le = 0.14; if (f.vault) { P.hy = -60; P.le = 0.75; P.ax = 20; P.ay = -40; P.bx = 2; P.by = -34; P.px = 34; P.py = -66; P.pa = 0.5; P.qx = 18; P.qy = -52; P.hd = 0.3; } }
-      // Course ninja (thème manga) : buste plongé, bras tendus derrière. Loin de l'adversaire seulement : de près, la garde doit se lire
-      if (this.s.look && this.loin && f.s === 'free' && !f.crouch && !f.raised && !f.vault && !f.blk && f.vx * f.f > 340 && (f.ground ? f.runT > 12 : this.pose && this.pose.nr > 0.3)) {
+      // Pleine course : la lame part derrière, on voit que la garde ne protège plus. Même seuil que la règle (Sim.court)
+      const file = Sim.court(f) && !f.raised && !f.blk;
+      if (file && f.w && !bow && !this.s.look) { const m = Math.cos(this.ph) * 5; if (f.w === 'deuxmains') { P.px = 14 + m * 0.5; P.py = -80; P.pa = -2.72; } else { P.px = -16 + m; P.py = -58; P.pa = f.w === 'poignard' ? 2.5 : 2.86; } P.le = 0.5; P.hd = -0.25; }
+      // Course ninja (thème manga) : buste plongé, bras tendus derrière
+      if (this.s.look && (file || !f.ground && f.s === 'free' && !f.raised && !f.vault && !f.blk && f.vx * f.f > 340 && this.pose && this.pose.nr > 0.3)) {
         const w = Math.sin(this.ph * 2) * 1.5; P.nr = 1; P.le = 0.8; P.hd = -0.42; if (f.ground) P.hy = -49 - Math.abs(Math.sin(this.ph)) * 3;
         const x = P.hx + Math.sin(P.le) * 38, y = P.hy - Math.cos(P.le) * 38; P.px = x - 45; P.py = y + 1 + w; P.qx = x - 50; P.qy = y - 8 - w; P.pa = bow ? -0.25 : -2.98;
       }
