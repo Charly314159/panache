@@ -23,6 +23,16 @@ Télécharge le dossier (bouton **Code**, puis **Download ZIP**), extrais-le et 
 
 L'aide du jeu explique les gardes, les parades et les lancers. Pour jouer en ligne, les deux joueurs doivent avoir la même version.
 
+## Deux PC sur le même réseau
+
+Le jeu en ligne relie directement les deux navigateurs, ce que certains réseaux ou box empêchent. Sur un réseau local, le plus sûr est de lancer le petit serveur fourni (Python 3, rien à installer d'autre) sur **un seul** des deux PC :
+
+```
+python3 reseau_local.py
+```
+
+Il affiche une adresse, par exemple `http://192.168.1.20:8765`. Ouvre-la dans le navigateur des **deux** PC, puis « En ligne » : l'un crée le salon, l'autre entre le code. Internet n'est pas nécessaire. Si l'autre PC n'arrive pas à ouvrir l'adresse, autorise le port 8765 dans le pare-feu.
+
 ## Tests
 
 `node tests/test.js`
