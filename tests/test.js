@@ -12,6 +12,12 @@ T('épée contre épée : au 3e choc les lames se bloquent, le plus rapide à ma
 });
 T('changer de garde dans la lame désarme', () => { const g = ready(130, { st: 0 }, { st: 1 }); run(g, 1, S.U); assert.equal(g.p[1].w, null); assert.equal(g.swords.length, 1); });
 T('épée lancée : tue, ou est déviée en garde haute', () => { for (const st of [1, 2]) { const g = ready(420, { st: 2 }, { st }); run(g, 16, S.U); run(g, 1, S.U | S.A); run(g, 50); assert.equal(g.p[1].s === 'dead', st !== 2); } });
+T('haut maintenu : la garde monte cran par cran, le bras s’arme, et on lance directement', () => {
+  const g = ready(420, { st: 0 }); run(g, 1, S.U); assert.equal(g.p[0].st, 1); run(g, 7, S.U); assert.equal(g.p[0].st, 1); run(g, 4, S.U); assert.equal(g.p[0].st, 2); assert(!g.p[0].raised); run(g, 13, S.U); assert(g.p[0].raised);
+  let jet = 0; run(g, 1, S.U | S.A); run(g, 12, S.U, 0, t => { if (t === 'throw') jet = 1; }); assert(jet);
+  const h = ready(420, { st: 0 }); run(h, 3, S.U); run(h, 20); assert.equal(h.p[0].st, 1);
+  const b = ready(420, { st: 2 }); run(b, 12, S.D); assert.equal(b.p[0].st, 0);
+});
 T('accroupi : une attaque haute passe au-dessus', () => { const g = ready(135, { st: 2 }, { st: 0 }); run(g, 14, 0, S.D); run(g, 1, S.A, S.D); run(g, 20, 0, S.D); assert.notEqual(g.p[1].s, 'dead'); });
 T('coup de pied (mains nues) : renverse et désarme', () => { const g = ready(230, { w: null }, { st: 0 }); run(g, 16, S.J | S.R); run(g, 1, S.R | S.A); let d = false; for (let i = 0; i < 40; i++) { run(g, 1); d = d || g.p[1].s === 'down'; } assert(d); });
 // Table des coups et des parades : chaque coup armé tue, sauf face à la bonne garde ou à une parade

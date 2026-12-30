@@ -66,6 +66,7 @@
     const w = f.w && f.w !== 'arc' ? WEAPONS[f.w] : FISTS, fente = f.k === 1;
     return { wu: f.k === 2 ? 1 : w.wu + (fente ? 2 : 0), act: w.act, rec: w.rec + (fente ? 7 : 0), step: w.step * (fente ? 1.4 : 1), sweep: w.sweep, reach: lungeReach(f) + (fente ? 22 : 0) };
   }
+  const CRAN = 10;                                             // images de maintien avant le cran de garde suivant
   const DOS = 32;                                              // images passées de dos après avoir sauté par-dessus l'autre
   const ARROW = 900, AMMO = 5, isBow = f => f.w === 'arc';
 
@@ -174,7 +175,7 @@
 
   function mkFighter(i, x) {
     return { i, x, y: 0, vx: 0, vy: 0, f: i ? -1 : 1, st: 1, ground: true, crouch: false,
-      s: 'free', t: 0, hit: false, w: ORDER[0], ammo: AMMO, next: 1, upT: 0, downT: 0, raised: false,
+      s: 'free', t: 0, hit: false, w: ORDER[0], ammo: AMMO, next: 1, upT: 0, downT: 0, lev: 0, raised: false,
       runT: 0, inv: 0, off: 0, cool: 0, coyote: 0, jbuf: 0, abuf: 0, k: 0, rip: 0, imp: 0, set: 0, vault: 0, over: false, dos: 0, lx: 0, ly: 0, ls: 0, nog: 0, blk: 0, bz: 1, sp: 0, kv: 1, kx: 0, dm: 0, fu: 0, jt: 99, jy: 0, kills: 0, prev: 0 };
   }
   // kat : mode manga, tout le monde au katana (dans l'état du jeu, donc identique des deux côtés en ligne)
@@ -270,11 +271,13 @@
           f.s = 'slide'; f.t = 0; f.hit = false; f.vx = f.f * 640; ev('slide', { i: f.i }); return;
         }
         const old = f.st;
-        if (press & U) f.st = Math.min(2, f.st + 1);
-        if (press & D) f.st = Math.max(0, f.st - 1);
+        // Un appui : un cran. Maintenu : le cran suivant arrive tout seul, puis le bras s'arme pour lancer
+        if (press & U || f.upT === CRAN) f.st = Math.min(2, f.st + 1);
+        if (press & D || f.downT === CRAN) f.st = Math.max(0, f.st - 1);
+        f.lev = f.st === 2 && inp & U ? f.lev + 1 : 0;
         if (f.st !== old) { f.set = 0; ev('stance', { i: f.i }); tryDisarm(g, f, o, ev); }
         f.crouch = !!(inp & D) && f.downT > 9;
-        f.raised = !!f.w && f.st === 2 && f.upT > 12;
+        f.raised = !!f.w && f.st === 2 && f.lev > 12;
         // On fait face à l'adversaire proche, sinon au sens de la marche
         const near = g.phase !== 'finale' && Math.abs(o.x - f.x) < 330 && o.s !== 'dead' && Math.abs(o.y - f.y) < 160;
         // Un tir ou une onde arrive : on reste face au danger, sinon reculer pour parer ferait tourner le dos
@@ -489,7 +492,7 @@
     }
     g.waves = g.waves.filter(w => !w.gone);
   }
-  function free(f) { f.hit = false; f.imp = 0; f.s = 'free'; f.t = 0; f.runT = 0; f.upT = 0; f.downT = 0; f.raised = false; f.crouch = false; }
+  function free(f) { f.hit = false; f.imp = 0; f.s = 'free'; f.t = 0; f.runT = 0; f.upT = 0; f.downT = 0; f.lev = 0; f.raised = false; f.crouch = false; }
 
   function move(g, f, ev) {
     if (f.s === 'dead' && f.y > 900) return;
