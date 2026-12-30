@@ -19,6 +19,17 @@
     deuxmains: { le: 0.74, hx: 18, hy: -33, ax: 58, bx: -30, qx: -40, qy: -84, hop: 24, wind: [-0.46, -14, -51] },  // saut et écrasement
     poing:     { le: 0.5, hx: 14, hy: -44, ax: 44, bx: -28, qx: -10, qy: -70, hop: 0, wind: [-0.2, -10, -50] }
   };
+  // Gestes d'attaque. K : main [x, y, angle] au départ, au passage, à l'impact, en fin de course (e : allonge, h : hauteur). M : corps à l'impact, wind : corps à l'armé
+  const GESTE = {
+    estoc: (w, st, e, h) => { const bas = st === 0, d = w === 'deuxmains'; return {            // translation : la lame reste droite, tout le corps part derrière elle
+      K: [[-26, -h - (bas ? 10 : 2), 0], [18, -h, 0], [72 + e, -h, 0], [74 + e, -h, 0]], droit: 1,
+      M: bas ? { le: 1.02, hx: 30, hy: -20, ax: 78, bx: -46, qx: -44, qy: -34, hop: 0 } : { le: d ? 0.8 : 0.72, hx: 30, hy: -36, ax: 70, bx: -44, qx: -46, qy: -78, hop: w === 'poignard' ? 12 : 0 }, wind: [bas ? 0.1 : -0.36, -20, bas ? -32 : -46] }; },
+    fend: (w, st, e, h) => ({ K: [[-22, -118, w === 'sabre' ? -3.3 : -2.9], [26, -146, -1.35], [72 + e, -h, 0.02], w === 'deuxmains' ? [58, -34, 0.62] : [50, -44, 1.15]], wind: [-0.42, -14, -56] }),   // du ciel au sol
+    dessous: (w, st, e, h) => ({ K: w === 'fleuret' ? [[-20, -22, -0.1], [22, -20, -0.12], [72 + e, -h, -0.05], [70 + e, -h - 26, -0.5]] : [[-36, -34, 2.8], [18, -8, 1.3], [70 + e, -h, 0], [56, -104, -1.2]],   // glissade jambe en avant, la lame remonte du sol
+      M: { le: -0.62, hx: 46, hy: -15, ax: 104, bx: -2, qx: -14, qy: -6, hop: 0 }, wind: [0.62, -10, -29] }),
+    fouette: (w, st, e, h) => ({ K: [[16, -112, -3.1], [44, -122, -1.5], [72 + e, -h, 0], [60, -84, 0.95]], M: { le: 0.16, hx: 10, hy: -50, ax: 40, bx: -26, qx: -34, qy: -108, hop: 0 }, wind: [-0.12, -6, -54] }),   // coup de fouet du poignet
+    revers: (w, st, e, h) => ({ K: [[-18, -92, -3.3], [36, -104, -1.6], [72 + e, -h, 0], [30, -48, 1.7]], M: { le: 0.62, hx: 22, hy: -44, ax: 48, bx: -24, qx: -36, qy: -70, hop: 6 }, wind: [0.1, -8, -44] })
+  };
   // Mises à mort : étapes [image, main x, y, angle, penché, hanches x, y, pied avant x, y]
   const FIN = {
     sabre: [[0, 30, -80, -0.4, 0.1, 0, -52, 30, 0], [9, 12, -122, -2.3, -0.15, 6, -54, 54, -20], [16, 8, -126, -2.5, -0.2, 6, -55, 54, -20], [20, 76, -46, 0.75, 0.75, 20, -44, 54, -18], [32, 74, -46, 0.78, 0.7, 20, -44, 54, -18], [46, 40, -70, 0.3, 0.15, 4, -52, 40, 0]],
@@ -117,15 +128,12 @@
       }
       if (f.s === 'attack') {                                     // coup continu : armé, frappe, retour en garde
         const w = Sim.timing(f), cutting = f.w && w.sweep > 0, far = f.k === 1 ? 1 : 0, G = [P.px, P.py, P.pa, P.le, P.hx, P.hy, P.ax, P.bx, P.qx, P.qy];
-        const t0 = w.wu * 0.5, u = clamp01(f.t / t0), v = clamp01((f.t - t0) / (w.wu - t0 + 2))   /* la lame arrive pile à l'impact */, r = inout(clamp01((f.t - w.wu - w.act - 1) / w.rec)), M = ATT[f.w] || ATT.poing, ext = f.w ? w.reach - 72 - far * 22 - Sim.WEAPONS[f.w].len : 0;
+        const t0 = w.wu * 0.5, u = clamp01(f.t / t0), v = clamp01((f.t - t0) / (w.wu - t0 + 2))   /* la lame arrive pile à l'impact */, r = inout(clamp01((f.t - w.wu - w.act - 1) / w.rec)), M = { ...(ATT[f.w] || ATT.poing), ...(f.w ? GESTE[Sim.coup(f).geste](f.w, f.st, 0, 0).M : null) }, ext = f.w ? w.reach - 72 - Sim.WEAPONS[f.w].len - w.plus * 0.4 : 0;
         // [main x, y, angle] : départ, passage, impact, fin de course
-        let K; if (!cutting) K = [[6, -h - 4, f.w === 'poignard' ? -0.25 : 0], [40, -h, 0], [72 + ext + far * 14, f.w ? -h : -86, 0], [70 + ext + far * 14, f.w ? -h : -84, 0]];
-        else if (f.st === 2) K = [[-16, -120, f.w === 'sabre' ? -3.2 : -2.6], [30, -132, -1.2], [72 + ext, -h, 0.02], f.w === 'deuxmains' ? [62, -42, 0.44] : [62, -58, 0.8]];
-        else if (f.st === 1) K = [[-20, -96, -2.95], [26, -96, -1.3], [72 + ext, -h, 0.02], f.w === 'katana' ? [58, -58, -0.75] : f.w === 'deuxmains' ? [60, -40, 0.4] : [52, -50, 0.5]];
-        else K = [[-14, -92, -2.3], [30, -84, -0.9], [70 + ext, -h - 2, 0.03], [48, -34, 0.22]];
+        const Q = f.w ? GESTE[Sim.coup(f).geste](f.w, f.st, ext, h) : null, K = Q ? Q.K : [[6, -h - 4, 0], [40, -h, 0], [72 + ext + far * 14, -86, 0], [70 + ext + far * 14, -84, 0]];
         const q = (i, z) => { const [a, b1, c1] = [K[0][i], K[1][i], K[2][i]]; return (1 - z) ** 2 * a + 2 * (1 - z) * z * b1 + z * z * c1; };
-        const hit = [0, 0, 0, M.le + far * 0.08, M.hx + far * 4, M.hy + far * 3, M.ax + far * 5, M.bx + far * 2, M.qx, M.qy];
-        const wind = [0, 0, 0, M.wind[0], M.wind[1], M.wind[2], 16, -26, -30, -92];
+        const hit = [0, 0, 0, M.le + (f.el || 0) * 0.1 + far * 0.03, M.hx + (f.el || 0) * 10, M.hy + far * 3, M.ax + far * 5, M.bx - (f.el || 0) * 8, M.qx, M.qy];
+        const wa = Q ? Q.wind : M.wind, wind = [0, 0, 0, wa[0], wa[1], wa[2], 16, -26, -30, -92];
         for (const [n, i] of [['le', 3], ['hx', 4], ['hy', 5], ['ax', 6], ['bx', 7], ['qx', 8], ['qy', 9]]) P[n] = v > 0 ? lerp(lerp(wind[i], hit[i], out3(v)), G[i], r) : lerp(G[i], wind[i], inout(u));
         const ps = ['px', 'py', 'pa']; for (let i = 0; i < 3; i++) { if (v <= 0) P[ps[i]] = lerp(G[i], K[0][i], inout(u)); else { const z = out3(v), end = clamp01((f.t - w.wu - w.act * 0.7) / (w.act * 0.3 + w.rec * 0.35)); P[ps[i]] = lerp(lerp(q(i, z), K[3][i], inout(end)), G[i], inout(clamp01((r - 0.25) / 0.75))); } }
         const air = clamp01((f.t - t0) / (w.wu - t0 + (f.w === 'poignard' ? w.act : 2))), hop = Math.sin(air * Math.PI) * M.hop; P.hy -= hop; P.ay = -hop - (v > 0 && v < 0.6 ? 7 * (1 - v) : 0); P.by = -hop * 0.8; P.hd = -P.le * 0.6;

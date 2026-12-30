@@ -55,7 +55,7 @@
       if (m & J && !hop(d)) m &= ~J;
       if (m & J) return m;
       const v = Math.abs(f.vx), sens = d || Math.sign(f.vx), brake = 20 + v * v / 6000;
-      if (m & A && !(f.w && d === -f.f)) { const r = f.w && f.w !== 'arc' ? S.timing({ ...f, k: d === f.f ? 1 : 0 }) : null, far = r ? 30 + r.step * (r.act + 5) / 60 : f.w ? 0 : 70; if (far && !solid(f.x + f.f * far, f.y)) m &= ~A; }
+      if (m & A && !(f.w && d === -f.f)) { const r = f.w && f.w !== 'arc' ? S.timing({ ...f, el: S.elan(f), k: d === f.f ? 1 : 0 }) : null, far = r ? 30 + r.step * (r.act + 5) / 60 : f.w ? 0 : 70; if (far && !solid(f.x + f.f * far, f.y)) m &= ~A; }
       if (m & S.D && v > 380) for (let q = 40; q < 270; q += 30) if (!solid(f.x + sens * q, f.y)) { m &= ~S.D; break; }
       if (d && !solid(f.x + d * brake, f.y)) {                   // bord : sauter si l'autre rive est atteignable, sinon s'arrêter
         if (d === S.dirOf(this.i) || this.cross === d) { if (hop(d)) return f.prev & J ? put(m, d) & ~J : m | J; }

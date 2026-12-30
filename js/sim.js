@@ -21,6 +21,17 @@
     arc:       { nom: 'Arc', len: 0, draw: 24, run: 1, bow: true },
     deuxmains: { nom: 'Épée à deux mains', len: 92, wu: 16, act: 9, rec: 23, step: 300, ext: 4, sweep: 64, run: 0.88, heavy: true }
   };
+  // Un coup par garde [basse, moyenne, haute], au rythme de chaque arme :
+  // basse = glissade par-dessous (on passe sous les lames hautes et moyennes, longue à récupérer) ;
+  // moyenne = estoc, tout le corps en ligne droite, portée maximale ; haute = coup tournant, court, large et vite récupéré.
+  const COUPS = {
+    sabre:     [{ geste: 'dessous', wu: 8, act: 9, rec: 18, step: 520, ext: -8, sweep: 18 }, { geste: 'estoc', wu: 8, act: 7, rec: 18, step: 440, ext: 28, sweep: 0 }, { geste: 'fend', wu: 6, act: 8, rec: 11, step: 340, ext: 0, sweep: 32 }],
+    fleuret:   [{ geste: 'dessous', wu: 7, act: 8, rec: 21, step: 480, ext: 8, sweep: 0 }, { geste: 'estoc', wu: 5, act: 8, rec: 18, step: 340, ext: 38, sweep: 0 }, { geste: 'fouette', wu: 4, act: 6, rec: 11, step: 280, ext: -4, sweep: 22 }],
+    katana:    [{ geste: 'dessous', wu: 9, act: 9, rec: 18, step: 720, ext: -8, sweep: 20 }, { geste: 'estoc', wu: 10, act: 7, rec: 21, step: 780, ext: 34, sweep: 0 }, { geste: 'fend', wu: 8, act: 7, rec: 14, step: 700, ext: 8, sweep: 32 }],
+    poignard:  [{ geste: 'dessous', wu: 5, act: 8, rec: 13, step: 800, ext: 4, sweep: 14 }, { geste: 'estoc', wu: 4, act: 6, rec: 11, step: 720, ext: 28, sweep: 0 }, { geste: 'revers', wu: 2, act: 6, rec: 6, step: 580, ext: 6, sweep: 26 }],
+    deuxmains: [{ geste: 'dessous', wu: 14, act: 10, rec: 22, step: 460, ext: -10, sweep: 26 }, { geste: 'estoc', wu: 14, act: 8, rec: 24, step: 440, ext: 32, sweep: 0 }, { geste: 'fend', wu: 15, act: 9, rec: 20, step: 300, ext: 4, sweep: 64 }]
+  };
+  const coup = f => COUPS[f.w][f.crouch ? 0 : f.st];
   const ORDER = ['sabre', 'fleuret', 'katana', 'poignard', 'arc', 'deuxmains'];
   // Lancers : v vitesse, vy départ vers le haut, g gravité, wu élan (images), spin rotation par image, r rayon balayé, tranche : décapite et poursuit sa course
   const THROW = {
@@ -63,9 +74,12 @@
   const PARADE = 11, PARADE_END = 25;                          // images de parade active, puis durée totale
   // Temps et portée du coup en cours : fente = plus loin mais plus longue à récupérer ; riposte = immédiate
   function timing(f) {
-    const w = f.w && f.w !== 'arc' ? WEAPONS[f.w] : FISTS, fente = f.k === 1;
-    return { wu: f.k === 2 ? 1 : w.wu + (fente ? 2 : 0), act: w.act, rec: w.rec + (fente ? 7 : 0), step: w.step * (fente ? 1.4 : 1), sweep: w.sweep, reach: lungeReach(f) + (fente ? 22 : 0) };
+    const w = f.w && f.w !== 'arc' ? coup(f) : FISTS, fente = f.k === 1;
+    const el = f.el || 0, plus = f.w ? (fente ? 8 : 0) + 30 * el : 0;       // l'élan au départ du coup porte plus loin, mais on met plus de temps à s'arrêter
+    return { wu: f.k === 2 ? 1 : w.wu + (fente ? 2 : 0), act: w.act, rec: w.rec + (fente ? 3 : 0) + Math.round(7 * el), step: w.step * ((fente ? 1.15 : 1) + 0.55 * el), sweep: w.sweep, plus, reach: lungeReach(f) + plus };
   }
+  const elan = f => Math.round(Math.max(0, Math.min(1, f.vx * f.f / RUN)) * 100) / 100;   // vitesse vers l'avant, de 0 (arrêt) à 1 (pleine course)
+  const RAMASSE = 72, aPortee = (g, f, s) => !s.gone && !s.fly && s.t > 26 && s.w !== 'fleche' && Math.abs(f.x - s.x) < RAMASSE && Math.abs(f.y - s.y) < 70 && cloison(g, f.x, s.x) < 0;   // arme au sol à portée de main
   const CRAN = 10;                                             // images de maintien avant le cran de garde suivant
   const DOS = 32;                                              // images passées de dos après avoir sauté par-dessus l'autre
   const ARROW = 900, AMMO = 5, isBow = f => f.w === 'arc';
@@ -176,7 +190,7 @@
   function mkFighter(i, x) {
     return { i, x, y: 0, vx: 0, vy: 0, f: i ? -1 : 1, st: 1, ground: true, crouch: false,
       s: 'free', t: 0, hit: false, w: ORDER[0], ammo: AMMO, next: 1, upT: 0, downT: 0, lev: 0, raised: false,
-      runT: 0, inv: 0, off: 0, cool: 0, coyote: 0, jbuf: 0, abuf: 0, k: 0, rip: 0, imp: 0, set: 0, vault: 0, over: false, dos: 0, lx: 0, ly: 0, ls: 0, nog: 0, blk: 0, bz: 1, sp: 0, kv: 1, kx: 0, dm: 0, fu: 0, jt: 99, jy: 0, kills: 0, prev: 0 };
+      runT: 0, inv: 0, off: 0, cool: 0, coyote: 0, jbuf: 0, abuf: 0, k: 0, rip: 0, imp: 0, set: 0, vault: 0, over: false, dos: 0, lx: 0, ly: 0, ls: 0, nog: 0, blk: 0, bz: 1, sp: 0, kv: 1, kx: 0, dm: 0, fu: 0, jt: 99, jy: 0, kills: 0, prev: 0, el: 0 };
   }
   // kat : mode manga, tout le monde au katana (dans l'état du jeu, donc identique des deux côtés en ligne)
   function create(kat, map = 0) {
@@ -187,8 +201,9 @@
   }
 
   const idleReach = f => f.w && !isBow(f) ? 36 + WEAPONS[f.w].len : 30;
-  const lungeReach = f => f.w && !isBow(f) ? 72 + WEAPONS[f.w].len + (WEAPONS[f.w].ext || 0) : 74;
-  const height = f => f.s === 'hang' ? 160 : f.s === 'down' || f.s === 'pin' || f.s === 'slide' || f.s === 'slash' ? 40 : f.s === 'attack' && f.w === 'fleuret' && f.t > 4 && f.t < 20 ? 84 : f.crouch ? CROUCH_H : BODY_H;
+  const lungeReach = f => f.w && !isBow(f) ? 72 + WEAPONS[f.w].len + coup(f).ext : 74;
+  const dessous = f => { const w = timing(f); return f.t > w.wu - 2 && f.t <= w.wu + w.act + 3; };   // glissade par-dessous : ramassé tant que le coup dure
+  const height = f => f.s === 'hang' ? 160 : f.s === 'down' || f.s === 'pin' || f.s === 'slide' || f.s === 'slash' ? 40 : f.s === 'attack' && f.w && f.st === 0 && dessous(f) ? 58 : f.s === 'attack' && f.w === 'fleuret' && f.st === 1 && f.t > 4 && f.t < 20 ? 84 : f.crouch ? CROUCH_H : BODY_H;
   const bladeY = f => f.y - (f.crouch ? 34 : STANCE_H[f.st]);
   const dirOf = i => i ? -1 : 1;
   const guarding = f => f.w && !isBow(f) && f.s === 'free' && !f.raised && f.ground && !f.dos;
@@ -309,14 +324,14 @@
         else if (f.raised || (inp & U) && o.dos && f.w && !isBow(f)) windThrow(g, f, o, ev);
         else if (isBow(f)) { f.s = 'aim'; f.t = 0; f.crouch = false; ev('draw', { i: f.i }); }
         else if (f.w && dx === -f.f && !f.dos) { f.s = 'parade'; f.t = 0; f.bz = !o.ground ? 2 : zone(o); f.crouch = false; ev('guard', { i: f.i }); }
-        else { f.s = 'attack'; f.t = 0; f.hit = false; f.crouch = false; f.k = f.rip ? 2 : f.w && dx === f.f ? 1 : 0; f.rip = 0; ev('swing', { i: f.i, w: f.w }); }
+        else { f.s = 'attack'; f.t = 0; f.hit = false; f.crouch = false; f.el = elan(f); f.k = f.rip ? 2 : f.w && dx === f.f ? 1 : 0; f.rip = 0; ev('swing', { i: f.i, w: f.w, e: f.w && !coup(f).sweep }); }
       }
     } else if (f.s === 'attack') {
       const w = timing(f);
       if (f.t <= w.wu) { if (press & U) f.st = Math.min(2, f.st + 1); if (press & D) f.st = Math.max(0, f.st - 1); }   // feinte : changer de ligne pendant l'armé
       const act = f.t > w.wu && f.t <= w.wu + w.act;
       f.vx = approach(f.vx, act ? f.f * w.step : 0, act ? 200 : 45);
-      if (f.w === 'deuxmains' && f.t === w.wu + 3) ev('slam', { i: f.i });
+      if (f.w === 'deuxmains' && f.st === 2 && f.t === w.wu + 3) ev('slam', { i: f.i });
       if (f.t > w.wu + w.act + w.rec) free(f);
     } else if (f.s === 'spec') {
       const P = specOf(f); f.vx = 0;
@@ -658,7 +673,7 @@
     let cut = 'stab';
     if (how === 'lame' && by.w && WEAPONS[by.w].sweep && by.s === 'slash') cut = 'leg';
     else if (how === 'lame' && by.w && WEAPONS[by.w].sweep && by.s === 'air') cut = by.w === 'sabre' ? 'head' : 'half';
-    else if (how === 'lame' && by.w && WEAPONS[by.w].sweep) { const h = o.y - bladeY(by); cut = o.crouch || h > 82 ? 'head' : h > 48 ? (by.w === 'deuxmains' || by.w === 'katana' ? 'half' : 'arm') : 'leg'; }
+    else if (how === 'lame' && by.w && by.s === 'attack' && coup(by).sweep) { const h = o.y - bladeY(by); cut = o.crouch || h > 82 ? 'head' : h > 48 ? (by.w === 'deuxmains' || by.w === 'katana' ? 'half' : 'arm') : 'leg'; }
     if (how === 'jet' && THROW[jw].tranche) cut = 'head';
     if (how !== 'trou') { if (how !== 'spec' && how !== 'piege') gain(by, 25); gain(o, 10); }
     if (how === 'finish') cut = EXEC[by.w || 'mains'].cut; else if (o.s === 'hang' || o.s === 'climb') cut = 'arm';   // suspendu : on tranche le bras
@@ -733,7 +748,7 @@
         }
       }
       if (!s.fly && s.t > 26 && s.w !== 'fleche') for (const f of g.p)
-        if (!f.w && f.s === 'free' && f.ground && f.downT > 5 && !s.gone && Math.abs(f.x - s.x) < 34 && Math.abs(f.y - s.y) < 70) {
+        if (!f.w && f.s === 'free' && f.ground && f.downT > 5 && aPortee(g, f, s) && !g.swords.some(q => q !== s && aPortee(g, f, q) && Math.abs(f.x - q.x) < Math.abs(f.x - s.x))) {   // la plus proche d'abord
           f.w = s.w; f.ammo = s.am || 2; s.gone = true; ev('pick', { i: f.i });
         }
     }
@@ -764,6 +779,6 @@
   const Sim = { ARENES, charge, piege, danger, LAME, MARTEAU, OUVRE, cache, surface, NOIR,
     get carte() { return carte; }, get ZONES() { return ZONES; }, get DOORS() { return DOORS; }, get PIEGES() { return PIEGES; }, get LEDGES() { return LEDGES; }, get FLOORS() { return FLOORS; }, get PLATS() { return PLATS; }, get GOAL() { return GOAL; }, get GATE() { return GATE; }, get WORLD_END() { return WORLD_END; },
     cloison, KATA, ENCRE, specOf, garde, RAIN, rainX, SPEC, DOOM, WAVE, AIR, SLASH, zone, guards, THROW, HANG, CLIMB, EXEC, DT, L, R, U, D, A, J, VIEW_W, HALF, STANCE_H, WEAPONS, ORDER, RUN,
-    create, step, clone, checksum, floorAt, timing, PARADE, idleReach, lungeReach, bladeY, height, dirOf, guarding };
+    COUPS, coup, elan, create, step, clone, checksum, floorAt, timing, PARADE, idleReach, lungeReach, bladeY, height, dirOf, guarding };
   if (typeof module !== 'undefined') module.exports = Sim; else root.Sim = Sim;
 })(typeof window !== 'undefined' ? window : globalThis);

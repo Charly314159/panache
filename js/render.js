@@ -168,6 +168,9 @@
         for (const [r, w, col] of [[134, 50, INK], [130, 42, SKIN[m.i].plume], [126, 30, '#fff8e2']]) { c.fillStyle = col; c.beginPath(); for (let n = 0; n <= 24; n++) { const q = a0 + (a1 - a0) * n / 24; c.lineTo(Math.cos(q) * r, Math.sin(q) * r); } for (let n = 24; n >= 0; n--) { const q = a0 + (a1 - a0) * n / 24, z = r - w * Math.sin(Math.PI * n / 24); c.lineTo(Math.cos(q) * z, Math.sin(q) * z); } c.fill(); }
         c.restore();
       } this.moons = this.moons.filter(m => m.t < 0.4);
+      for (const f of g.p) if (f.s === 'attack' && f.w && f.w !== 'arc' && !Sim.coup(f).sweep) {   // estoc : traits de vitesse bien droits, dans l'axe de la lame
+        const w = Sim.timing(f), n = f.t - w.wu; if (n < 0 || n > w.act + 3) continue; const a = 1 - n / (w.act + 4), y = Sim.bladeY(f), x = f.x + f.f * (w.reach + 4); c.strokeStyle = SKIN[f.i].trail && SKIN[f.i].trail !== '#11151f' ? SKIN[f.i].trail : '#fff'; c.lineCap = 'round';
+        for (const [dy, l, e] of [[0, 190, 4], [-9, 120, 2], [8, 105, 2]]) { c.globalAlpha = a * (dy ? 0.45 : 0.7); c.lineWidth = e * a + 0.5; c.beginPath(); c.moveTo(x - f.f * (dy ? 34 : 0), y + dy); c.lineTo(x - f.f * (l * (0.7 + 0.9 * (f.el || 0)) + (dy ? 34 : 0)), y + dy); c.stroke(); } c.globalAlpha = 1; }
       for (const q of this.cuts) {                               // la coupure traverse l'écran
         q.t += dt; const f = g.p[q.i]; if (f.s === 'spec' && f.t <= Sim.SPEC.katana.wu + Sim.SPEC.katana.act + 1) q.x1 = f.x + f.f * 90; const u = Math.max(0, 1 - q.t / 0.8), m = (q.x0 + q.x1) / 2;
         for (const [h, col] of [[22, SKIN[q.i].plume], [9, '#fff']]) { c.globalAlpha = Math.min(1, u * 1.6); c.fillStyle = col; c.beginPath(); c.moveTo(q.x0, q.y + 10); c.quadraticCurveTo(m, q.y - h * u, q.x1, q.y - 8); c.quadraticCurveTo(m, q.y + h * u, q.x0, q.y + 10); c.fill(); } c.globalAlpha = 1;

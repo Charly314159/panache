@@ -33,7 +33,7 @@
     parfait: () => { for (const [n, w] of [[86, 0], [93, 0.05], [98, 0.1]]) tone('sine', hz(n), hz(n), 0.7, 0.16, w); },
     pas: d => hiss(170 + Math.random() * 120, 0.9, 0.05, 0.13 + d.v / 4200, 'lowpass', 80), chute: () => { hiss(420, 1.4, 0.12, 0.5, 'lowpass', 120); tone('sine', 120, 60, 0.1, 0.35); },
     impact: () => { tone('sine', 88, 24, 1.1, 1.1); hiss(220, 0.6, 0.7, 0.9, 'lowpass', 50); gong(0.8, 0, out); },
-    swing: d => hiss(d.w === 'deuxmains' ? 500 : 1500, 1.2, d.w === 'deuxmains' ? 0.3 : 0.12, 0.35, 'bandpass', d.w === 'deuxmains' ? 1500 : 4000),
+    swing: d => d.e ? hiss(d.w === 'deuxmains' ? 900 : 2600, 2.2, d.w === 'deuxmains' ? 0.2 : 0.09, 0.4, 'bandpass', d.w === 'deuxmains' ? 2600 : 7500) : hiss(d.w === 'deuxmains' ? 500 : 1500, 1.2, d.w === 'deuxmains' ? 0.3 : 0.12, 0.35, 'bandpass', d.w === 'deuxmains' ? 1500 : 4000),
     clang: () => { for (const f of [1870, 2760, 4130, 5480]) tone('triangle', f * (0.97 + Math.random() * 0.06), f * 0.99, 0.35, 0.13); hiss(5000, 1, 0.06, 0.5, 'highpass'); },
     guard: () => hiss(1100, 1.5, 0.12, 0.25, 'bandpass', 2600), parade: () => { tone('triangle', 2300, 2280, 0.5, 0.2); tone('triangle', 3460, 3440, 0.4, 0.14); },
     pique: () => hiss(2400, 2, 0.08, 0.35), slam: () => { tone('sine', 110, 36, 0.3, 0.8); hiss(300, 0.8, 0.2, 0.6, 'lowpass'); },

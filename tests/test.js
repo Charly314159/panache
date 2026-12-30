@@ -18,6 +18,14 @@ T('haut maintenu : la garde monte cran par cran, le bras s’arme, et on lance d
   const h = ready(420, { st: 0 }); run(h, 3, S.U); run(h, 20); assert.equal(h.p[0].st, 1);
   const b = ready(420, { st: 2 }); run(b, 12, S.D); assert.equal(b.p[0].st, 0);
 });
+T('un coup par garde : l’estoc moyen porte le plus loin, le coup haut se récupère le plus vite, la glissade passe dessous', () => {
+  for (const w in S.COUPS) { const t = [0, 1, 2].map(st => S.timing({ w, st, k: 0, el: 0 })); assert(t[1].reach > t[0].reach && t[1].reach > t[2].reach); assert(t[2].rec < t[0].rec && t[2].rec < t[1].rec); assert(t[1].sweep === 0 && t[2].sweep > 0); }
+  const g = ready(420, { st: 0 }); run(g, 1, S.A); const T = S.timing(g.p[0]); run(g, T.wu + 1); assert(S.height(g.p[0]) < S.STANCE_H[1]); run(g, T.act + 6); assert(S.height(g.p[0]) > S.STANCE_H[1]);
+});
+T('l’élan allonge le coup et la récupération', () => {
+  const f = { w: 'sabre', st: 1, k: 0 }, a = S.timing({ ...f, el: 0 }), b = S.timing({ ...f, el: 1 }); assert(b.reach > a.reach + 20 && b.step > a.step && b.rec > a.rec);
+  const va = v => { const g = ready(900, { st: 1, vx: v }); const x = g.p[0].x; run(g, 1, S.A); run(g, 40); return g.p[0].x - x; }; assert(va(560) > va(0) + 20);
+});
 T('accroupi : une attaque haute passe au-dessus', () => { const g = ready(135, { st: 2 }, { st: 0 }); run(g, 14, 0, S.D); run(g, 1, S.A, S.D); run(g, 20, 0, S.D); assert.notEqual(g.p[1].s, 'dead'); });
 T('coup de pied (mains nues) : renverse et désarme', () => { const g = ready(230, { w: null }, { st: 0 }); run(g, 16, S.J | S.R); run(g, 1, S.R | S.A); let d = false; for (let i = 0; i < 40; i++) { run(g, 1); d = d || g.p[1].s === 'down'; } assert(d); });
 // Table des coups et des parades : chaque coup armé tue, sauf face à la bonne garde ou à une parade
@@ -86,9 +94,14 @@ T('en pleine course sur une lame : empalé', () => { const r = walk(600, { st: 2
 T('passer au-dessus (saut) ou au-dessous (accroupi) : pas d’empalement', () => { for (const st of [0, 1, 2]) { const r = walk(230, { st: 2 }, { st }, i => i < 28 ? S.R | S.J : 0, 50); assert(!r.e.includes('empale'), 'saut ' + st); } for (const st of [1, 2]) { const r = walk(190, { st: 0 }, { st }, S.R | S.D, 90); assert(!r.e.includes('empale'), 'accroupi ' + st); } });
 T('même garde : les lames se bloquent, pas d’empalement ; immobile : aucun risque', () => { let g = ready(170); run(g, 60, S.R); assert.notEqual(g.p[0].s, 'dead'); g = ready(80, { st: 2 }, { st: 0 }); run(g, 60); assert(g.p.every(p => p.s !== 'dead')); });
 T('parade (arrière + attaque) puis riposte mortelle', () => { const g = ready(130, { st: 2 }, { st: 0 }); const e = []; run(g, 1, S.A, S.R | S.A, t => e.push(t)); run(g, 12, 0, 0, t => e.push(t)); assert(e.includes('parade')); assert.equal(g.p[1].s, 'free'); run(g, 1, 0, S.A); run(g, 14); assert.equal(g.p[0].s, 'dead'); });
-const maxi = (w, inp) => { let m = 0; for (let d = 100; d < 320; d += 4) { const g = ready(d, { w, st: 2 }, { st: 0, w: null }); run(g, 1, S.A | inp); run(g, 26); if (g.p[1].s === 'dead') m = d; } return m; };
-T('portées : la fente allonge chaque arme, le fleuret dépasse sabre et poignard', () => { const R = {}; for (const w of ['sabre', 'fleuret', 'katana', 'poignard', 'deuxmains']) { R[w] = [maxi(w, 0), maxi(w, S.R)]; assert(R[w][1] > R[w][0], w); } console.log('    portée [normale, fente] ' + JSON.stringify(R)); assert(R.fleuret[0] > R.sabre[0] && R.sabre[0] > R.poignard[0]); });
+const maxi = (w, inp) => { let m = 0; for (let d = 100; d < 320; d += 4) { const g = ready(d, { w, st: 1 }, { st: 0, w: null }); run(g, 1, S.A | inp); run(g, 26); if (g.p[1].s === 'dead') m = d; } return m; };
+T('portées des estocs : la fente allonge chaque arme, le fleuret dépasse sabre et poignard', () => { const R = {}; for (const w of ['sabre', 'fleuret', 'katana', 'poignard', 'deuxmains']) { R[w] = [maxi(w, 0), maxi(w, S.R)]; assert(R[w][1] > R[w][0], w); } console.log('    portée [normale, fente] ' + JSON.stringify(R)); assert(R.fleuret[0] > R.sabre[0] && R.sabre[0] > R.poignard[0]); });
 T('feinte : changer de ligne pendant l’armé trompe la garde', () => { const g = ready(130, { w: 'deuxmains', st: 1 }, { st: 1 }); run(g, 1, S.A); run(g, 5); run(g, 1, S.U); run(g, 25); assert.equal(g.p[1].s, 'dead'); });
+T('ramasser : zone large, et la plus proche d’abord', () => {
+  const sol = (id, x, w) => ({ id, x, y: -6, vx: 0, vy: 0, w, own: 0, fly: false, rest: true, t: 99 });
+  const prend = (...l) => { const g = ready(500, { w: null }); for (const [i, [d, w]] of l.entries()) g.swords.push(sol(90 + i, g.p[0].x + d, w)); run(g, 12, S.D); return g.p[0].w; };
+  assert.equal(prend([65, 'katana']), 'katana'); assert.equal(prend([-65, 'katana']), 'katana'); assert.equal(prend([95, 'katana']), null); assert.equal(prend([60, 'sabre'], [-20, 'fleuret']), 'fleuret');
+});
 T('ramasser : il faut se baisser sur l’arme', () => { const g = ready(500, { w: null }); g.swords.push({ id: 99, x: -250, y: -6, vx: 0, vy: 0, w: 'katana', own: 0, fly: false, rest: true, t: 99 }); run(g, 30); assert.equal(g.p[0].w, null); run(g, 12, S.D); assert.equal(g.p[0].w, 'katana'); });
 const over = (d, st) => { const g = ready(d, {}, { st }), e = []; const go = (n, a, b) => { for (let i = 0; i < n; i++) S.step(g, a, b, (t, x) => e.push(t === 'kill' ? x.how + (x.dos ? '-dos' : '') : t)); }; go(1, S.R | S.J, 0); for (let i = 0; i < 70 && !g.p[0].dos; i++) go(1, S.R | S.J, 0); return { g, e, go }; };
 T('saut par-dessus : passe quelle que soit la garde, puis dos exposé', () => { for (const st of [0, 1, 2]) for (const d of [110, 150, 200]) { const { g, e } = over(d, st); assert(e.includes('over'), d + '/' + st); assert(g.p[0].x > g.p[1].x && g.p[0].dos > 0 && g.p[0].f === 1); } });
