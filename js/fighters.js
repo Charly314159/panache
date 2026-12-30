@@ -124,6 +124,10 @@
       }
       if (f.crouch) { P.hy = -28; P.le = 0.62; P.ax = 27; P.bx = -25; P.hd = -0.4; P.qy = -44; P.qx = -30; if (!f.w) { P.hy = -24; P.le = 0.95; P.px = 24; P.py = -7; P.qx = -14; P.qy = -34; P.hd = -0.2; } }
       if (!f.ground && f.s === 'free') { const up = f.vy < 0; P.hy = -58; P.ax = up ? 20 : 13; P.ay = up ? -30 : -6; P.bx = up ? -20 : -22; P.by = up ? -4 : -22; P.qx = -28; P.qy = up ? -70 : -112; P.le = 0.14; if (f.vault) { P.hy = -60; P.le = 0.75; P.ax = 20; P.ay = -40; P.bx = 2; P.by = -34; P.px = 34; P.py = -66; P.pa = 0.5; P.qx = 18; P.qy = -52; P.hd = 0.3; } }
+      // Porte fermée devant : la lame se redresse au lieu de traverser le battant ; la main garde la hauteur de la garde
+      if (f.w && !bow && f.s === 'free' && !f.raised && this.mur < 52 + Sim.WEAPONS[f.w].len) {
+        const k = inout(clamp01((52 + Sim.WEAPONS[f.w].len - this.mur) / 34)); P.px = lerp(P.px, 12, k); P.py = lerp(P.py, f.crouch ? -40 : [-52, -72, -92][f.st], k); P.pa = lerp(P.pa, -1.62, k);
+      }
       // Pleine course : la lame part derrière, on voit que la garde ne protège plus. Même seuil que la règle (Sim.court)
       const file = Sim.court(f) && !f.raised && !f.blk;
       if (file && f.w && !bow && !this.s.look) { const m = Math.cos(this.ph) * 5; if (f.w === 'deuxmains') { P.px = 14 + m * 0.5; P.py = -80; P.pa = -2.72; } else { P.px = -16 + m; P.py = -58; P.pa = f.w === 'poignard' ? 2.5 : 2.86; } P.le = 0.5; P.hd = -0.25; }
@@ -214,6 +218,11 @@
       else if (f.s === 'dead') { const q = t * 13, k = f.ground ? 0 : 1; P.hy = -53; P.le = -0.12; P.ax = 12 + Math.sin(q) * 8 * k; P.ay = -4; P.bx = -10; P.by = -5; P.px = 9 + Math.sin(q) * 14 * k; P.py = -44 - 40 * k; P.qx = 3 - 22 * k; P.qy = -128 + 40 * k; P.hd = 0.35; }
       if (this.look) { P.hd = -0.75; P.le = -0.1; P.px = 24; P.py = -60; P.pa = 0.9; }
       if (this.bow) { P.le = 0.02; P.ax = 15; P.bx = -14; P.hy = -56; P.px = 22; P.py = -56; P.pa = 1.12; P.qx = -8; P.qy = -56; P.hd = 0.16; }
+      // Collé à une porte fermée, on se tient droit et en retrait : ni la tête ni le genou ne passent de l'autre côté
+      if (this.mur < 44 && (f.s === 'free' || f.s === 'attack' || f.s === 'parade')) {
+        const tete = P.hx + Math.sin(P.le) * 38, le = Math.min(P.le, 0.12); if (P.le > le) { P.hx += (tete - P.hx - Math.sin(le) * 38) * 0.2; P.le = le; P.hd = Math.max(-0.1, P.hd); }
+        const av = Math.max(P.hx + Math.sin(P.le) * 53 + 14, P.ax + 13, P.hx + 16) - this.mur + 2; if (av > 0) for (const n of ['hx', 'ax', 'bx', 'px', 'qx']) P[n] -= Math.min(av, 60);
+      }
       return P;
     }
     // Agonies, avant la chute

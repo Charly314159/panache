@@ -142,7 +142,7 @@
         for (let n = 6; n >= 0; n--) { const x = w.x - w.d * n * 25, u = Math.sin(Math.min(1, (7 - n) / 5) * 2.4 + 0.2) * (1 - n / 8), h = (96 * u + rnd(Math.round(x / 25)) * 24) * a, b = 17; if (Sim.floorAt(x) !== fy) continue; c.beginPath(); c.moveTo(x - b, fy + 4); c.lineTo(x + w.d * 13, fy - h); c.lineTo(x + b, fy + 4); c.closePath(); c.lineWidth = 5; c.strokeStyle = INK; c.stroke(); c.fillStyle = P.near; c.fill(); c.fillStyle = SKIN[w.own].plume; c.beginPath(); c.moveTo(x - 3, fy + 2); c.lineTo(x + w.d * 13, fy - h); c.lineTo(x + 5, fy + 2); c.fill(); }
       }
       for (const f of g.p) { const y = Sim.floorAt(f.x); if (y !== null && f.y <= y + 5) { c.fillStyle = 'rgba(0,0,0,.35)'; const h = Math.min(1, (y - f.y) / 400); el(c, f.x, y + 3, 32 * (1 - h * 0.6), 6 * (1 - h * 0.6)); } }
-      for (const s of g.swords) {
+      for (const s of g.swords) this.battant(c, g, s.x, () => {
         const T = Sim.THROW[s.w], L = s.w === 'fleche' ? 0 : s.w === 'arc' ? 0 : Sim.WEAPONS[s.w].len; c.save(); c.translate(s.x, s.y);
         if (s.rest) {
           if (s.w !== 'fleche') { c.globalAlpha = 0.35 + Math.sin(t * 5) * 0.12; c.fillStyle = '#fff'; el(c, 0, 4, s.plant ? 18 : 44, 6); c.globalAlpha = 1; }
@@ -155,7 +155,7 @@
         } else if (s.fly) { c.scale(s.vx < 0 ? -1 : 1, 1); c.rotate(Math.atan2(s.vy, Math.abs(s.vx))); const gr = c.createLinearGradient(-150, 0, 0, 0); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(1, 'rgba(255,255,255,.6)'); c.fillStyle = gr; c.beginPath(); c.moveTo(-150, 0); c.lineTo(0, -2.5); c.lineTo(0, 2.5); c.fill(); weapon(c, s.w, -L * 0.4, 0, 0); }
         else { c.rotate(s.t * 0.42); weapon(c, s.w, -L * 0.42, 0, 0); }
         c.restore();
-      }
+      });
       for (const f of g.p) if (!f.w && f.s === 'free') for (const s of g.swords) if (s.rest && s.w !== 'fleche' && Math.abs(s.x - f.x) < 70 && Math.abs(s.y - f.y) < 70) {   // invite : se baisser
         const y = s.y - 34 + Math.sin(t * 8) * 4; c.beginPath(); c.moveTo(s.x - 11, y - 9); c.lineTo(s.x + 11, y - 9); c.lineTo(s.x, y + 5); c.closePath(); c.lineWidth = 5; c.strokeStyle = INK; c.stroke(); c.fillStyle = SKIN[f.i].plume; c.fill(); }
       for (const f of g.p) if (f.s === 'aim' && f.t >= Sim.WEAPONS.arc.draw) {   // flèche prête : un éclat montre la hauteur du tir
@@ -163,7 +163,7 @@
       for (const f of g.p) if (f.dos && f.s === 'free') {           // dos exposé : cible au-dessus de la tête
         const y = f.y - 142, a = f.dos / 32; c.lineWidth = 6; c.strokeStyle = INK; c.beginPath(); c.arc(f.x, y, 9, 0, 6.3); c.stroke(); c.lineWidth = 3; c.strokeStyle = '#e0202c'; c.beginPath(); c.arc(f.x, y, 9, -1.57, -1.57 + 6.28 * a); c.stroke(); }
       const order = g.lead === 0 ? [1, 0] : [0, 1];
-      for (const i of order) { const f = g.p[i], pu = this.pup[i], ad = g.p[1 - i]; pu.update(f, dt, t); if (pu.skid && dt > 0.001 && Math.random() < 0.8) this.sp.push({ k: 'd', x: f.x + Math.sign(f.vx) * 34, y: f.y - 3, vx: f.vx * 0.35 * Math.random(), vy: -30 - Math.random() * 90, t: 0, l: 0.45 }); { const st = Math.floor(pu.ph / Math.PI); if (st !== pu.st0 && f.ground && f.s === 'free' && Math.abs(f.vx) > 90 && !this.demo) Sound.play('pas', { v: Math.abs(f.vx) }); pu.st0 = st; } this.slash(c, f, i, dt); const W = Sim.SPEC.poignard.wu; if (!(f.s === 'spec' && f.w === 'poignard' && f.t > W - 5 && f.t <= W + 1)) pu.draw(c, f, dt, t, k); if (f.s === 'spec' && f.w === 'sabre') this.toupie(c, f, i); }
+      for (const i of order) { const f = g.p[i], pu = this.pup[i], ad = g.p[1 - i]; pu.mur = Sim.DOORS.reduce((m, D, n) => { const d = (D - f.x) * f.f; return g.doors[n] < Sim.OUVRE && d > 0 && d < m ? d : m; }, 999); pu.update(f, dt, t); if (pu.skid && dt > 0.001 && Math.random() < 0.8) this.sp.push({ k: 'd', x: f.x + Math.sign(f.vx) * 34, y: f.y - 3, vx: f.vx * 0.35 * Math.random(), vy: -30 - Math.random() * 90, t: 0, l: 0.45 }); { const st = Math.floor(pu.ph / Math.PI); if (st !== pu.st0 && f.ground && f.s === 'free' && Math.abs(f.vx) > 90 && !this.demo) Sound.play('pas', { v: Math.abs(f.vx) }); pu.st0 = st; } this.battant(c, g, f.x, () => { this.slash(c, f, i, dt); const W = Sim.SPEC.poignard.wu; if (!(f.s === 'spec' && f.w === 'poignard' && f.t > W - 5 && f.t <= W + 1)) pu.draw(c, f, dt, t, k); if (f.s === 'spec' && f.w === 'sabre') this.toupie(c, f, i); }); }
       // Charly parle tout seul, par écrit
       if (!this.demo && g.phase === 'fight') for (const f of g.p) if (SKIN[f.i].vif && f.s === 'free' && f.ground && !g.lu) { const N = this.nf = this.nf || [2, 3]; if ((N[f.i] -= dt) < 0) { N[f.i] = 5 + Math.random() * 6; this.say(f.x, f.y - 128, Mots.dit('nerfs')); } }
       for (const m of this.moons) {                              // lune fendue : le croissant se dessine pendant la descente, puis s'efface
@@ -173,8 +173,8 @@
         c.restore();
       } this.moons = this.moons.filter(m => m.t < 0.4);
       for (const f of g.p) if (f.s === 'attack' && f.w && f.w !== 'arc' && !Sim.coup(f).sweep) {   // estoc : traits de vitesse bien droits, dans l'axe de la lame
-        const w = Sim.timing(f), n = f.t - w.wu; if (n < 0 || n > w.act + 3) continue; const a = 1 - n / (w.act + 4), y = Sim.bladeY(f), x = f.x + f.f * (w.reach + 4); c.strokeStyle = SKIN[f.i].trail && SKIN[f.i].trail !== '#11151f' ? SKIN[f.i].trail : '#fff'; c.lineCap = 'round';
-        for (const [dy, l, e] of [[0, 190, 4], [-9, 120, 2], [8, 105, 2]]) { c.globalAlpha = a * (dy ? 0.45 : 0.7); c.lineWidth = e * a + 0.5; c.beginPath(); c.moveTo(x - f.f * (dy ? 34 : 0), y + dy); c.lineTo(x - f.f * (l * (0.7 + 0.9 * (f.el || 0)) + (dy ? 34 : 0)), y + dy); c.stroke(); } c.globalAlpha = 1; }
+        const w = Sim.timing(f), n = f.t - w.wu; if (n < 0 || n > w.act + 3) continue; this.battant(c, g, f.x, () => { const a = 1 - n / (w.act + 4), y = Sim.bladeY(f), x = f.x + f.f * (w.reach + 4); c.strokeStyle = SKIN[f.i].trail && SKIN[f.i].trail !== '#11151f' ? SKIN[f.i].trail : '#fff'; c.lineCap = 'round';
+        for (const [dy, l, e] of [[0, 190, 4], [-9, 120, 2], [8, 105, 2]]) { c.globalAlpha = a * (dy ? 0.45 : 0.7); c.lineWidth = e * a + 0.5; c.beginPath(); c.moveTo(x - f.f * (dy ? 34 : 0), y + dy); c.lineTo(x - f.f * (l * (0.7 + 0.9 * (f.el || 0)) + (dy ? 34 : 0)), y + dy); c.stroke(); } c.globalAlpha = 1; }); }
       for (const q of this.cuts) {                               // la coupure traverse l'écran
         q.t += dt; const f = g.p[q.i]; if (f.s === 'spec' && f.t <= Sim.SPEC.katana.wu + Sim.SPEC.katana.act + 1) q.x1 = f.x + f.f * 90; const u = Math.max(0, 1 - q.t / 0.8), m = (q.x0 + q.x1) / 2;
         for (const [h, col] of [[22, SKIN[q.i].plume], [9, '#fff']]) { c.globalAlpha = Math.min(1, u * 1.6); c.fillStyle = col; c.beginPath(); c.moveTo(q.x0, q.y + 10); c.quadraticCurveTo(m, q.y - h * u, q.x1, q.y - 8); c.quadraticCurveTo(m, q.y + h * u, q.x0, q.y + 10); c.fill(); } c.globalAlpha = 1;
@@ -199,6 +199,11 @@
     toupie(c, f, i) {                                            // anneaux de lame autour du duelliste
       const n = f.t - Sim.SPEC.sabre.wu; if (n <= 0 || n > Sim.SPEC.sabre.act) return; c.lineCap = 'round';
       for (let m = 0; m < 4; m++) { const a = n * 0.62 + m * 1.7, y = f.y - 34 - m * 19 + Math.sin(n * 0.3 + m) * 7; for (let q = 13; q >= 0; q--) { c.globalAlpha = 0.95 * (1 - q / 14); c.strokeStyle = q > 2 ? SKIN[i].trail || (m % 2 ? '#fff' : SKIN[i].plume) : '#fff'; c.lineWidth = 9 - q * 0.55; c.beginPath(); c.ellipse(f.x, y, 104, 20, 0, a - (q + 1) * 0.3, a - q * 0.3 + 0.03); c.stroke(); } } c.globalAlpha = 1;
+    }
+    // Porte fermée : rien de ce qui est d'un côté ne se dessine de l'autre
+    battant(c, g, x, fn) {
+      let lo = -1e5, hi = 1e5; Sim.DOORS.forEach((D, i) => { if (g.doors[i] >= Sim.OUVRE || Math.abs(D - x) > 420) return; if (D >= x) hi = Math.min(hi, D + 14); else lo = Math.max(lo, D - 10); });
+      if (lo < -9e4 && hi > 9e4) return fn(); c.save(); c.beginPath(); c.rect(lo, -3000, hi - lo, 6000); c.clip(); fn(); c.restore();
     }
     slash(c, f, i, dt) {
       // Traînée : le vrai trajet de la lame, lissé
