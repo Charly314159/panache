@@ -40,7 +40,6 @@
       if (n === 'masse') { const v = Math.max(0, 1 - Math.abs(d.x - g.cam) / 900); this.shake = Math.max(this.shake, 9 * v); for (let k = 0; k < 10; k++) this.sp.push({ k: 'd', x: d.x + (k - 4.5) * 13, y: d.y - 3, vx: (k - 4.5) * 46, vy: -30 - Math.random() * 70, t: 0, l: 0.5 }); }
       if (n === 'kill') { World.clameur = 1; this.compte(d, g);
         if (!this.demo) for (const f of g.p) if (SKIN[f.i].vif && (this.nf = this.nf || [2, 3]) && Math.random() < 0.6) { const mort = f.i === d.i; if (mort && d.how === 'trou') continue; this.nf[f.i] = 5; this.say(f.x, f.y - 215, Mots.dit(mort ? 'nerfsM' : 'nerfsT')); break; } }
-      if (n === 'bute' && this.t - (this.tb || -9) > 2.5) { this.tb = this.t; this.say(d.x, d.y - 70, Mots.dit('porte')); }
       if (n === 'toc') this.star(d.x, d.y, 0.4);
       if (n === 'lune') { this.moons.push({ i: d.i, f: p.f, x: p.x, y: p.y, t: 0, u: 0 }); this.shake = 8; for (let k = 0; k < 14; k++) this.sp.push({ k: 'd', x: p.x + (k - 7) * 5, y: p.y - 3, vx: (k - 6.5) * 34, vy: -30 - Math.random() * 80, t: 0, l: 0.5 }); }
       if (n === 'doom') this.star(p.x, p.y - 58, 1);

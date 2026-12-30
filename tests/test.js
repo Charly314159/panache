@@ -180,9 +180,9 @@ T('tournoi : de 2 à 16 joueurs, un seul champion, personne n’est oublié', ()
     t = SO.roi(q, 1); c = 0; while ((p = SO.prochain(t))) { assert(p.a !== p.b && ++c <= n * 2 + 1); SO.resultat(t, Math.random() < 0.5 ? 0 : 1); } assert(t.v[t.champion] === 3 && new Set(t.file).size === n); }
 });
 S.charge(0);
-T('portes : seul un coup les ouvre, elles protègent et se referment', () => {
-  let g = seuil({ x: 3120 }, { x: 3500 }), e = []; run(g, 120, S.R); assert(g.p[0].x <= 3134 && !g.doors[P0], 'pousser ne suffit pas');
-  for (const inp of [S.R, S.R | S.D]) { g = seuil({ x: 2850, vx: 560, runT: 40 }, { x: 3180 }); e = []; run(g, 45, inp, 0, t => e.push(t)); assert(!e.includes('porte') && (inp & S.D || e.includes('bute')) && g.p[0].x <= 3134, 'courir ou glisser ne suffit pas : ' + e); }
+T('portes : on les pousse, seul un coup les défonce, elles protègent et se referment', () => {
+  let g = seuil({ x: 3120 }, { x: 3500 }), e = []; const casse = (t, d) => { if (t === 'porte') e.push(d.fort ? 'casse' : 'ouvre'); }; run(g, 5, S.R, 0, casse); assert(g.p[0].x <= 3134 && g.doors[P0] < S.OUVRE); run(g, 25, S.R, 0, casse); assert(e + '' === 'ouvre' && g.p[0].x > 3134, 'poussée, elle s’ouvre : ' + e);
+  for (const inp of [S.R, S.R | S.D]) { g = seuil({ x: 2850, vx: 560, runT: 40 }, { x: 3180 }); e = []; run(g, 90, inp, 0, casse); assert(!e.includes('casse'), 'courir ou glisser ne la casse pas'); if (inp === S.R) assert(e.includes('ouvre')); }
   for (const w of ['sabre', 'fleuret', 'katana', 'poignard', 'deuxmains', null]) for (const st of [0, 1, 2]) { g = seuil({ x: 3130, w, st }, { x: 3500 }); e = []; run(g, 1, S.R); run(g, 1, S.R | S.A); run(g, 30, 0, 0, t => e.push(t)); assert(e.includes('porte'), 'un coup l’ouvre : ' + w + st); }
   g = seuil({ x: 3100, w: 'arc', st: 1 }, { x: 3500 }); run(g, 30, S.A); run(g, 3); assert(g.doors[P0] >= S.OUVRE, 'flèche à bout portant');
   g = seuil({ x: 3080, st: 0 }, { x: 3190 }); e = []; run(g, 1, S.A); run(g, 20, 0, 0, t => e.push(t)); assert(e.includes('bonk'), 'sonné derrière');

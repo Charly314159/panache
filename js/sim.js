@@ -486,7 +486,7 @@
       const D = DOORS[i];
       if (g.doors[i] >= OUVRE && g.p.every(f => Math.abs(f.x - D) > 950)) g.doors[i] = 0;   // hors de vue, elle se referme
       const ouverte = g.doors[i] >= OUVRE;
-      let force = 0;
+      let force = 0, pousse = 0;
       for (const f of g.p) {
         const x0 = px[f.i], side = x0 < D ? -1 : 1; if (Math.abs(f.x - x0) > 95 || Math.abs(f.x - D) > 260 && Math.abs(x0 - D) > 260) continue;   // réapparition
         if (f.y < floorAt(D) - LINTEAU) { if ((f.x - D) * side < 16) { f.x = D + side * 16; if (f.vx * side < 0) f.vx = 0; } continue; }   // au-dessus de l'ouverture, c'est un mur
@@ -494,11 +494,12 @@
         const d = (D - f.x) * f.f, w = f.s === 'attack' ? timing(f) : null;
         if (w && f.t > w.wu && f.t <= w.wu + w.act && d > 0 && d < w.reach || f.s === 'slash' && d > 0 && d < 70) { force = -side; f.hit = true; }   // la porte encaisse le coup
         if ((f.x - D) * side >= 16) continue;
-        if (f.s !== 'dead' && ['spec', 'dive', 'air', 'slash'].includes(f.s)) force = -side;   // seul un coup l'ouvre : courir, glisser ou pousser ne suffit pas
-        else { f.x = D + side * 16; if (f.vx * side < 0) { if (Math.abs(f.vx) > 200 && f.s !== 'dead') { ev('toc', { x: D, y: f.y - 70 }); if (f.s === 'free' || f.s === 'slide') ev('bute', { i: f.i, x: D, y: f.y - 70 }); } f.vx = 0; } }
+        if (f.s !== 'dead' && ['spec', 'dive', 'air', 'slash'].includes(f.s)) force = -side;   // un coup la défonce ; sinon on bute dessus, et elle s'ouvre quand on pousse
+        else { f.x = D + side * 16; if (f.vx * side < 0) { if (Math.abs(f.vx) > 420 && f.s !== 'dead') ev('toc', { x: D, y: f.y - 70 }); if (f.s === 'free') pousse = 1; f.vx = 0; } }
       }
       if (ouverte) continue;
       if (force) defonce(g, i, force, ev);
+      else if (pousse && ++g.doors[i] >= OUVRE) ev('porte', { n: i, x: D, y: floorAt(D), fort: 0 });
     }
   }
   function waves(g, ev) {
