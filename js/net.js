@@ -2,11 +2,12 @@
 (function () {
   'use strict';
   // Premier nombre : règles du jeu, les deux joueurs doivent avoir le même pour jouer en ligne. Second : retouches sans effet sur les règles.
-  const VERSION = '29.3', PRE = `panache-duel-v${parseInt(VERSION, 10)}-`, ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ';
+  const VERSION = '29.4', PRE = `panache-duel-v${parseInt(VERSION, 10)}-`, ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ';
   const Net = { VERSION, peer: null, con: null };
   const ERR = { 'peer-unavailable': `Aucun salon avec ce code. Vérifiez que vous avez tous les deux la version ${parseInt(VERSION, 10)}.`, 'unavailable-id': 'Ce code est déjà pris, réessaie.', network: 'Service de mise en relation injoignable.', 'server-error': 'Service de mise en relation injoignable.', 'browser-incompatible': 'Ce navigateur ne gère pas WebRTC.' };
   const ICE = { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }] };
-  const RELAIS = 'wss://broker.hivemq.com:8884/mqtt', MUET = 'Pas de réponse. Vérifiez le code, et que vous avez tous les deux la même version du jeu.';
+  const RELAIS = 'wss://broker.hivemq.com:8884/mqtt', MUET = 'Pas de réponse. Vérifiez le code, et que vous avez tous les deux la même version du jeu. Regarde aussi le message affiché sur le PC qui a créé le salon.';
+  const BARRE = 'Relais injoignable depuis ce PC : autorise broker.hivemq.com (AdGuard, bloqueur de publicité, pare-feu), puis réessaie.';
   // Réseau local : la page vient de reseau_local.py, qui relie lui-même les deux joueurs
   function local(role, code, h) {
     Net.close(); const F = {}, ws = new WebSocket(`ws://${location.host}/salon?role=${role}&code=${PRE + code}`), con = { open: false, on: (n, f) => { F[n] = f; }, send: m => ws.send(JSON.stringify(m)) }; let dit = false;
@@ -53,15 +54,15 @@
   function seance() { Net.close(); const s = { fins: [], fini: false, destroy() { s.fini = true; for (const f of s.fins) f(); } }; return Net.peer = s; }
 
   Net.host = h => {
-    let code = '', montre = false; for (const v of crypto.getRandomValues(new Uint32Array(5))) code += ABC[v % ABC.length]; if (window.PANACHE_LAN) return local('h', code, h);
-    const s = seance(), pannes = [], pret = () => { if (!s.fini && !montre) { montre = true; h.code(code); } }, panne = m => { pannes.push(m); if (!s.fini && !(Net.con && Net.con.open) && pannes.length > 1) h.lost(pannes[0]); };
+    let code = '', montre = false, barre = false; for (const v of crypto.getRandomValues(new Uint32Array(5))) code += ABC[v % ABC.length]; if (window.PANACHE_LAN) return local('h', code, h);
+    const s = seance(), pannes = [], pret = () => { if (!s.fini && !montre) { montre = true; h.code(code); avis(); } }, avis = () => { if (barre && montre && !s.fini && !(Net.con && Net.con.open) && h.info) h.info('Salon ouvert, mais sans relais de secours. ' + BARRE); }, panne = m => { pannes.push(m); if (!s.fini && !(Net.con && Net.con.open) && pannes.length > 1) h.lost(pannes[0]); };
     const prend = con => { const v = Net.con; wire(con, h, 0); if (v) v.close(); };   // une tentative ratée ne bloque pas la suivante
     if (typeof Peer === 'undefined') panne('Module réseau absent.'); else {
       const p = new Peer(PRE + code, { config: ICE }); s.fins.push(() => p.destroy()); let mort = false;
       p.on('open', pret); p.on('connection', c => { if (s.fini || Net.con && Net.con.open) c.close(); else prend(c); }); p.on('error', e => { if (!mort) { mort = true; panne(ERR[e.type] || 'Connexion impossible (' + e.type + ').'); } });
     }
     let lui = null, con = null; const R = relais(sujet(code) + 'h', () => [sujet(code) + (lui || 'x'), { _: 'fin' }], {
-      pret, perdu: () => { if (con) con.close(); panne('Service de mise en relation injoignable.'); },
+      pret, perdu: () => { if (con) con.close(); barre = true; avis(); panne('Service de mise en relation injoignable.'); },
       recu: q => {
         if (s.fini || typeof q.s !== 'string' || !/^[a-z0-9]{4,20}$/.test(q.s) || !q.m || typeof q.m !== 'object') return;
         if (q.m._ === 'salut') { if (Net.con && Net.con.open && q.s !== lui) return; const deja = q.s === lui; lui = q.s; R.dit(sujet(code) + lui, { _: 'ouvert' }); if (deja) return; con = lien(m => R.dit(sujet(code) + q.s, m)); s.fins.push(con.close); prend(con); con.ouvre(); }
@@ -75,11 +76,11 @@
     const s = seance(), id = jeton(); let secours = false, p = null, raison = MUET; const ouvert = () => Net.con && Net.con.open;
     const passe = () => {                                         // la voie directe n'a rien donné : relais
       if (secours || s.fini || ouvert()) return; secours = true; if (h.info) h.info('Connexion directe impossible, passage par le relais…'); if (p) p.destroy();
-      let con = null, appel = 0; const dit = m => R.dit(sujet(code) + 'h', { s: id, m }), stop = () => clearInterval(appel);
+      let con = null, appel = 0, joint = false; const dit = m => R.dit(sujet(code) + 'h', { s: id, m }), stop = () => clearInterval(appel);
       const R = relais(sujet(code) + id, () => [sujet(code) + 'h', { s: id, m: { _: 'fin' } }], {
-        pret: () => { dit({ _: 'salut' }); appel = setInterval(() => dit({ _: 'salut' }), 1500); }, perdu: () => { stop(); if (con) con.close(); else if (!s.fini) h.lost(raison); },
+        pret: () => { joint = true; dit({ _: 'salut' }); appel = setInterval(() => dit({ _: 'salut' }), 1500); }, perdu: () => { stop(); if (con) con.close(); else if (!s.fini) h.lost(joint ? raison : BARRE); },
         recu: m => { if (s.fini) return; if (m._ === 'ouvert') { if (con) return; stop(); con = lien(dit); s.fins.push(con.close); wire(con, h, 1); con.ouvre(); } else if (con) con.recu(m); } });
-      s.fins.push(stop, () => R.fin()); setTimeout(() => { if (!con && !s.fini) h.lost(raison); }, 15000);
+      s.fins.push(stop, () => R.fin()); setTimeout(() => { if (!con && !s.fini) h.lost(joint ? raison : BARRE); }, 15000);
     };
     if (typeof Peer === 'undefined') return passe();
     p = new Peer({ config: ICE }); s.fins.push(() => p.destroy()); p.on('error', e => { if (e.type === 'peer-unavailable') raison = ERR[e.type]; passe(); });
