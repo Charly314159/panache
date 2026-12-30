@@ -283,6 +283,17 @@ T('garde tenue : ni course, ni parade en martelant, et le coup part plus tard', 
 T('coup en reculant : il touche, et on finit plus loin', () => {
   for (const w of ['sabre', 'fleuret', 'katana', 'poignard', 'deuxmains']) { const g = ready(100, { w, st: 1 }, { w: null }), x = g.p[0].x; run(g, 1, S.L | S.A); run(g, 40, S.L); assert.equal(g.p[1].s, 'dead', w); assert(g.p[0].x < x - 25, w + ' ' + (g.p[0].x - x)); }
 });
+T('attaque en salto : la lame tourne et ne touche que là où elle passe', () => {
+  for (const w of ['sabre', 'fleuret', 'katana', 'poignard', 'deuxmains']) {
+    const R = 34 + S.WEAPONS[w].len; let tue = 0, dos = 0;
+    for (const d of [90, 130, 170, 210, 250]) for (let k = 4; k < 40; k += 2) {
+      const g = ready(d, { w, vx: 300 }, { w: null }); let m = null; for (let i = 0; i < 70 && !m; i++) S.step(g, i === 0 ? S.R | S.J : i === k ? S.R | S.A : S.R | S.J, 0, (t, x) => { if (t === 'kill') m = x; }); if (!m || m.atk !== 'air') continue;
+      const a = g.p[0], b = g.p[1]; if (!a.vault) continue; tue++; if ((b.x - a.x) * a.vault < 0) dos++; let pres = 1e9;
+      for (let n = 0; n < Math.max(1, a.fv); n++) for (let r = 26; r <= R; r++) { const x = a.x + S.sinus(a.fl - n + 9) * a.vault * r, y = a.y - S.AXE + S.sinus(a.fl - n) * r; pres = Math.min(pres, Math.hypot(Math.max(0, Math.abs(x - b.x) - 19), Math.max(0, b.y - 112 - y, y - b.y))); } assert(pres < 14, [w, d, k, pres] + '');
+    }
+    assert(tue >= 6, w + ' ' + tue); console.log(`    ${w} : ${tue} touches en salto, dont ${dos} par derrière`);
+  }
+});
 const F = require('../js/film.js');
 T('variantes : poignards, un seul spécial, lancers uniquement', () => {
   const partie = (v, kat, n = 5000) => { const g = S.create(kat, 0, v), ia = [new AI(0, 'normal'), new AI(1, 'normal')], h = {}, w = new Set(); let sp = [0, 0]; for (let i = 0; i < n && g.phase !== 'over'; i++) { S.step(g, ia[0].think(g), ia[1].think(g), (t, d) => { if (t === 'kill') h[d.how] = (h[d.how] || 0) + 1; if (t === 'spec') sp[d.i]++; }); for (const f of g.p) if (f.w) w.add(f.w); } return { g, h, w, sp }; };

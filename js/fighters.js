@@ -186,6 +186,7 @@
         else if (z === 1) { P.px -= 9 * u; P.py -= 6 * u; P.pa = lerp(P.pa, -0.95, u); P.le -= 0.2 * u; P.hx -= 6 * u; }
         else { P.px -= 6 * u; P.py = lerp(P.py, -46, u); P.pa = lerp(P.pa, 0.72, u); P.le += 0.1 * u; P.hy += 8 * u; P.hx -= 5 * u; }
       }
+      if (Sim.salto(f)) { const v = this.s.vif ? Sim.PETIT : 1; Object.assign(P, { hx: -4, hy: -58, le: 0.28, ax: 18, ay: -34, bx: -4, by: -28, px: 34, py: -Sim.AXE / v, pa: 0, qx: -22, qy: -78, hd: 0.2 }); }   // salto : la lame part du centre de rotation, comme dans la règle
       if (f.s === 'bloc') {                                      // garde tenue : ramassé derrière la lame dressée, l'autre main en appui dessus
         const k = f.bq ? f.bq / Sim.BLOC.sortie : 1, z = f.blk > 0 ? f.blk / 16 : 0, m = Math.min(1, Math.abs(f.vx) / 90), q = Math.sin(this.ph), L = f.w ? Sim.WEAPONS[f.w].len : 30, a = -1.22 + [0.16, 0, -0.12][f.st], x = 25 - z * 9, y = [-44, -52, -60][f.st], e = Math.min(L * 0.55, 30);
         const B = { hy: -43 + z * 3, hx: -5 - z * 5, le: 0.2 - z * 0.24, ax: 24 + q * 9 * m, bx: -27 - q * 9 * m, ay: -Math.max(0, -Math.cos(this.ph)) * 6 * m, by: -Math.max(0, Math.cos(this.ph)) * 6 * m, px: x, py: y, pa: a - z * 0.14, qx: x + Math.cos(a) * e, qy: y + Math.sin(a) * e, hd: 0.12 };
@@ -250,7 +251,7 @@
       if (pv > 0.001) { const M = { px: 11, py: -80, pa: f.w === 'arc' ? 0 : -1.52, qx: 5, qy: -66, le: 0.03, hx: 0, hd: 0, nr: 0 }; if (f.ground) Object.assign(M, { ax: 7, ay: -7, bx: -7, by: 0, hy: Math.min(-44, P0.hy + 4) }); this.vue = { ...P0 }; for (const n in M) this.vue[n] = lerp(P0[n], M[n], pv); }
       if (f.s === 'spec' && f.w === 'sabre') { const k = f.t - Sim.SPEC.sabre.wu; if (k > 0 && k < Sim.SPEC.sabre.act) { const q = Math.cos(k * 0.62) * f.f; this.f = Math.abs(q) < 0.14 ? 0.14 * Math.sign(q || 1) : q; } }
       if (f.s === 'dead' && this.lie) { this.dead = true; this.rot = 0; }
-      else if (f.s === 'dead') { this.dead = true; const g = (f.vx * f.f <= 0 ? -1 : 1) * f.f * Math.PI / 2 * (this.pal ? -1 : 1); if (f.emb) { this.rot = 0; this.fall = 0; } else if (!this.fall) this.fall = g; if (!f.emb && (!this.cut || f.t >= FALL[this.cut])) this.rot = lerp(this.rot, this.fall, 1 - Math.exp(-dt * (f.ground ? 13 : 3.2))); } else { this.fall = 0; this.flip = f.vault && !f.ground ? Math.min(Math.PI * 2, (this.flip || 0) + dt * (f.s === 'free' ? 10.5 : 30)) : 0; this.rot = this.flip * (f.vault || 1); }
+      else if (f.s === 'dead') { this.dead = true; const g = (f.vx * f.f <= 0 ? -1 : 1) * f.f * Math.PI / 2 * (this.pal ? -1 : 1); if (f.emb) { this.rot = 0; this.fall = 0; } else if (!this.fall) this.fall = g; if (!f.emb && (!this.cut || f.t >= FALL[this.cut])) this.rot = lerp(this.rot, this.fall, 1 - Math.exp(-dt * (f.ground ? 13 : 3.2))); } else { this.fall = 0; this.flip = f.vault && !f.ground ? (f.fl - f.fv * (Math.ceil(f.t) - f.t)) * Math.PI / 18 : 0; this.rot = this.flip * (f.vault || 1); }
       this.sq = lerp(this.sq, 1 + (f.ground ? 0 : Math.min(0.06, Math.abs(f.vy) / 14000)), 0.3);
     }
     chain(old, n, x, y, seg, fx, fy, dt) {                       // chaîne de Verlet en coordonnées monde

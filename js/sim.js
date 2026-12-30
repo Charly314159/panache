@@ -51,6 +51,16 @@
     poignard:  { wu: 3, fwd: 66, vx: 540, rec: 7 },
     deuxmains: { wu: 11, fwd: 122, vx: 320, rec: 21 }
   };
+  // Saut périlleux : fl compte la rotation par crans de 10 degrés. Un coup donné pendant le salto tourne avec le corps, lame tendue :
+  // elle passe devant, dessous, derrière puis dessus, et ne touche que là où elle est dessinée.
+  const SIN = [0, 0.1736, 0.342, 0.5, 0.6428, 0.766, 0.866, 0.9397, 0.9848, 1], AXE = 62;
+  const sinus = n => { n = (n % 36 + 36) % 36; return n <= 9 ? SIN[n] : n <= 18 ? SIN[18 - n] : -sinus(n - 18); };
+  const salto = f => f.s === 'air' && !!f.vault && !f.ground;
+  function balaie(f, o) {
+    const top = o.y - height(o), R = 34 + WEAPONS[f.w].len;
+    for (let k = 0; k < Math.max(1, f.fv); k++) { const c = sinus(f.fl - k + 9) * f.vault, s = sinus(f.fl - k); for (let r = 26; ; r = Math.min(R, r + 9)) { const x = f.x + c * r, y = f.y - AXE + s * r; if (Math.abs(x - o.x) < 19 && y > top && y < o.y) return o.y - y; if (r >= R) break; } }
+    return 0;                                                  // sinon, hauteur touchée au-dessus des pieds
+  }
   const AIR_ACT = 40, SLASH = { wu: 3, act: 12, rec: 11 };     // attaque glissée : elle fauche. Se pare en garde basse.
   // Coups spéciaux : jauge pleine, attaque + saut. wu : élan visible (vulnérable) ; aucune garde ne les arrête, seule la parade active les renvoie
   const SPEC = { katana: { wu: 30, act: 10, end: 96, pas: 62 }, deuxmains: { wu: 34, act: 4, end: 66 }, fleuret: { wu: 22, act: 40, end: 84 }, arc: { wu: 26, act: 2, end: 48 }, sabre: { wu: 24, act: 46, end: 92 }, poignard: { wu: 20, act: 22, end: 62 } };
@@ -202,7 +212,7 @@
   function mkFighter(i, x) {
     return { i, x, y: 0, vx: 0, vy: 0, f: i ? -1 : 1, st: 1, ground: true, crouch: false,
       s: 'free', t: 0, hit: false, w: ORDER[0], ammo: AMMO, next: 1, upT: 0, downT: 0, lev: 0, raised: false,
-      runT: 0, inv: 0, off: 0, cool: 0, coyote: 0, jbuf: 0, abuf: 0, k: 0, rip: 0, imp: 0, set: 0, vault: 0, over: false, dos: 0, lx: 0, ly: 0, ls: 0, nog: 0, blk: 0, bz: 1, sp: 0, kv: 1, kx: 0, dm: 0, emb: 0, ef: 0, fu: 0, jt: 99, jy: 0, kills: 0, prev: 0, el: 0, q: 0, sx: 0, rm: 0, vb: 0, bq: 0, gr: 0, bt: 0, lo: 0 };
+      runT: 0, inv: 0, off: 0, cool: 0, coyote: 0, jbuf: 0, abuf: 0, k: 0, rip: 0, imp: 0, set: 0, vault: 0, over: false, dos: 0, lx: 0, ly: 0, ls: 0, nog: 0, blk: 0, bz: 1, sp: 0, kv: 1, kx: 0, dm: 0, emb: 0, ef: 0, fu: 0, jt: 99, jy: 0, kills: 0, prev: 0, el: 0, q: 0, sx: 0, rm: 0, vb: 0, bq: 0, gr: 0, bt: 0, lo: 0, fl: 0, fv: 0, fe: 36 };
   }
   // Variantes de soirée : 1 tous au poignard, 2 un seul spécial chacun (jauge pleine au départ, jamais regagnée), 3 lancers uniquement
   const VARIANTES = ['Règles normales', 'Tous au poignard', 'Un seul spécial chacun', 'Lancers uniquement'], JETS = ['sabre', 'fleuret', 'katana', 'poignard', 'deuxmains'];
@@ -288,6 +298,7 @@
 
     if (f.s === 'dead') return;
     if (f.vault && !f.ground && (o.x - f.x) * f.vault < 0 && !f.over && o.s !== 'dead') { f.over = true; ev('over', { i: f.i }); }
+    if (f.vault && !f.ground) { const but = f.s === 'air' ? f.fe : 36; f.fv = Math.max(0, Math.min(f.s === 'free' || f.s === 'air' && f.t <= AIR[f.w].wu ? 1 : 3, but - f.fl)); f.fl += f.fv; }
     if (f.ground && f.vault) { if (f.over) { f.dos = DOS; f.runT = 15; } f.vault = 0; f.over = false; }
     if (f.dos > 0) f.dos--;
     if ((f.s === 'free' || f.s === 'air' && f.t > AIR[f.w].wu + 14) && !f.ground && !f.vault && !f.nog && f.vy > -260 && !(inp & D)) for (const [lx, ly, side, plat] of LEDGES) {   // attraper un rebord
@@ -331,14 +342,14 @@
       }
       if (f.jbuf && f.coyote) {
         f.jbuf = 0; f.coyote = 0; f.jt = 0; f.jy = f.y; f.vy = -JUMP; f.vault = 0;
-        if (dx && f.ground && !f.dos && o.s !== 'dead' && (o.x - f.x) * dx > 0 && Math.abs(o.x - f.x) < 300 && Math.abs(o.y - f.y) < 60) { f.vault = dx; f.vx = dx * Math.max(410, Math.abs(f.vx)); ev('vault', { i: f.i }); }   // saut périlleux
+        if (dx && f.ground && !f.dos && o.s !== 'dead' && (o.x - f.x) * dx > 0 && Math.abs(o.x - f.x) < 300 && Math.abs(o.y - f.y) < 60) { f.vault = dx; f.fl = f.fv = 0; f.vx = dx * Math.max(410, Math.abs(f.vx)); ev('vault', { i: f.i }); }   // saut périlleux
         f.ground = false; f.crouch = false; f.raised = false; ev('jump', { i: f.i });
       } else if (f.abuf && f.ground && o.s === 'down' && !o.ground && Math.abs(o.x - f.x) < 190) f.abuf = 2;   // il tombe : la mise à mort part dès qu'il touche le sol
       else if (f.abuf) {
         f.abuf = 0;
         if (!f.ground && f.w && inp & U) windThrow(g, f, o, ev);   // lancer plongeant
         else if (!f.ground && f.w && g.v === 3) windThrow(g, f, o, ev);
-        else if (!f.ground && f.w && !isBow(f)) { f.s = 'air'; f.t = 0; f.hit = false; f.vx = f.f * Math.max(AIR[f.w].vx, f.vx * f.f); if (f.vy < 0) f.vy *= 0.45; ev('swing', { i: f.i, w: f.w }); }
+        else if (!f.ground && f.w && !isBow(f)) { f.s = 'air'; f.t = 0; f.hit = false; if (f.vault) { f.f = f.vault; f.fe = Math.ceil((f.fl + 24) / 36) * 36; } f.vx = f.f * Math.max(AIR[f.w].vx, f.vx * f.f); if (f.vy < 0) f.vy *= 0.45; ev('swing', { i: f.i, w: f.w }); }
         else if (!f.ground) { f.s = 'dive'; f.t = 0; f.hit = false; f.vx = f.f * 600; f.vy = 720; ev('dive', { i: f.i }); }
         else if (canExec(f, o, 150) && cloison(g, f.x, o.x) < 0) execute(g, f, o, ev);
         else if (f.raised || g.v === 3 && f.w || (inp & U) && o.dos && f.w && !isBow(f)) windThrow(g, f, o, ev);
@@ -627,6 +638,7 @@
     // 1. Le coup touche-t-il ?
     let touch = null;
     if (f.s === 'dive') touch = d > -25 && d < 48 && f.y > top - 10 && f.y - 50 < o.y;
+    else if (salto(f)) touch = f.t > AIR[f.w].wu && balaie(f, o) > 0;
     else if (f.s === 'air') touch = f.t > AIR[f.w].wu && f.t <= AIR[f.w].wu + AIR_ACT && d > -22 && d < AIR[f.w].fwd && !(o.s === 'slide' && o.t <= 20) && f.y + 26 > top && f.y - 100 < o.y;
     else if (f.s === 'slide') touch = !down && d > -10 && d < 56 && Math.abs(f.y - o.y) < 30 && o.ground;
     else if (f.s === 'slash') touch = f.t > SLASH.wu && f.t <= SLASH.wu + SLASH.act && d > -10 && d < 44 + WEAPONS[f.w].len * 0.8 && Math.abs(f.y - o.y) < 24;
@@ -711,6 +723,7 @@
     // Type de blessure : dépend de l'arme et de la hauteur du coup
     let cut = 'stab';
     if (how === 'lame' && by.w && WEAPONS[by.w].sweep && by.s === 'slash') cut = 'leg';
+    else if (how === 'lame' && by.w && WEAPONS[by.w].sweep && salto(by)) { const h = balaie(by, o); cut = h > 82 ? 'head' : h > 48 ? (by.w === 'sabre' ? 'arm' : 'half') : 'leg'; }
     else if (how === 'lame' && by.w && WEAPONS[by.w].sweep && by.s === 'air') cut = by.w === 'sabre' ? 'head' : 'half';
     else if (how === 'lame' && by.w && by.s === 'attack' && coup(by).sweep) { const h = o.y - bladeY(by); cut = o.crouch || h > 82 ? 'head' : h > 48 ? (by.w === 'deuxmains' || by.w === 'katana' ? 'half' : 'arm') : 'leg'; }
     if (how === 'jet' && THROW[jw].tranche) cut = 'head';
@@ -816,7 +829,7 @@
     return h >>> 0;
   }
   charge(0);
-  const Sim = { ARENES, VARIANTES, G, BLOC, tenue, pare, charge, piege, danger, LAME, MARTEAU, OUVRE, cache, surface, NOIR,
+  const Sim = { ARENES, VARIANTES, salto, AXE, sinus, G, BLOC, tenue, pare, charge, piege, danger, LAME, MARTEAU, OUVRE, cache, surface, NOIR,
     get carte() { return carte; }, get ZONES() { return ZONES; }, get DOORS() { return DOORS; }, get PIEGES() { return PIEGES; }, get LEDGES() { return LEDGES; }, get FLOORS() { return FLOORS; }, get PLATS() { return PLATS; }, get GOAL() { return GOAL; }, get GATE() { return GATE; }, get WORLD_END() { return WORLD_END; },
     cloison, tient, broche, KATA, ENCRE, specOf, garde, RAIN, rainX, SPEC, DOOM, WAVE, AIR, SLASH, zone, guards, THROW, HANG, CLIMB, EXEC, DT, L, R, U, D, A, J, VIEW_W, HALF, STANCE_H, WEAPONS, ORDER, RUN,
     VIF, PETIT, LUNE, ouvert, contre, COUPS, coup, elan, court, create, step, clone, checksum, floorAt, timing, idleReach, lungeReach, bladeY, height, dirOf, guarding };
