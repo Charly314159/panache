@@ -142,30 +142,37 @@
   let F = null;
   function couches(hote) {
     const mk = (tag, p, z) => { const e = document.createElement(tag); e.style.cssText = 'position:absolute;left:0;top:0;width:auto;aspect-ratio:auto;' + (z || ''); p.append(e); return e; }, W = 'will-change:transform;';
-    F = { hote, m: '', vus: new Map(), moulins: new Map(), n: 0 }; F.ciel = mk('canvas', hote, 'width:100%;height:100%;'); F.ciel.width = 1; F.ciel.height = 180; F.etoiles = [0, 1].map(() => mk('canvas', hote, 'width:100%;height:100%;will-change:opacity;'));
+    F = { hote, m: '', jeux: [], moulins: new Map(), n: 0 }; F.ciel = mk('canvas', hote, 'width:100%;height:100%;'); F.ciel.width = 1; F.ciel.height = 180; F.etoiles = [0, 1].map(() => mk('canvas', hote, 'width:100%;height:100%;will-change:opacity;'));
     F.halo = mk('canvas', hote, W + 'transform-origin:0 0;opacity:.55;'); F.halo.width = F.halo.height = 256; F.astre = mk('div', hote, W + 'transform-origin:0 0;width:200px;height:200px;border-radius:50%;');
     F.g = {}; for (const n of ['nuages', 0, 'moulins', 1, 2]) F.g[n] = mk('div', hote, W);
   }
+  function jeu(cam, o) { const G = { cam, o, vus: new Map(), el: {} }; for (const n of ['nuages', 0, 1, 2]) { const e = document.createElement('div'); e.style.cssText = 'position:absolute;left:0;top:0;mix-blend-mode:plus-lighter;opacity:' + (o ? '' : 0.004); F.g[n].style.isolation = 'isolate'; F.g[n].append(e); G.el[n] = e; } return G; }
+  function oublie(G) { for (const n in G.el) G.el[n].remove(); F.jeux.splice(F.jeux.indexOf(G), 1); }
   World.fond = (hote, cam, P, t, vy) => {
     if (!F) couches(hote); const w = hote.clientWidth, d = devicePixelRatio || 1; if (!w) return; const k = Math.min(2, w * d / 1280), s = w / 1280, m = `${w}/${d}/${Sim.carte}/${World.theme}`, X = (e, v) => { if (e.x !== v) { e.x = v; e.style.transform = v; } }; F.n++;
-    if (m !== F.m) { F.m = m; F.e = null; for (const T of F.vus.values()) T.cv.remove(); for (const M of F.moulins.values()) M.remove(); F.vus.clear(); F.moulins.clear();
+    if (m !== F.m) { F.m = m; F.e = null; while (F.jeux.length) oublie(F.jeux[0]); for (const M of F.moulins.values()) M.remove(); F.moulins.clear();
       F.etoiles.forEach((e, j) => { e.width = Math.round(1280 * k); e.height = Math.round(720 * k); const c = e.getContext('2d', { willReadFrequently: true }); c.scale(k, k); c.fillStyle = '#fff'; for (let i = j; i < 90; i += 2) { c.globalAlpha = 0.5 + rnd(i + 7) * 0.5; const r = rnd(i) * 1.7 + 0.5; c.fillRect(rnd(i + 50) * 1280, rnd(i + 99) * 380, r, r); } }); }
-    const e = etape(cam), fin = Math.round(cam / 60), Wd = Math.round(TL * k), px = Wd / TL, Wc = TL * s;
+    const e = Math.round(cam / 150), fin = Math.round(cam / 60), Wd = Math.round(TL * k), px = Wd / TL, Wc = TL * s;
     if (F.fin !== fin || F.e === null) { F.fin = fin; const c = F.ciel.getContext('2d', { willReadFrequently: true }), g = c.createLinearGradient(0, 0, 0, 140); g.addColorStop(0, P.top); g.addColorStop(1, P.bot); c.fillStyle = g; c.fillRect(0, 0, 1, 180); F.astre.style.background = P.sun; }
     if (F.e !== e) { F.e = e; const c = F.halo.getContext('2d', { willReadFrequently: true }); c.clearRect(0, 0, 256, 256); c.drawImage(halo(cam), 0, 0); }
     const nuit = Math.max(0, (P.u - 4) / 2); F.etoiles.forEach((q, j) => { const o = (nuit * (0.65 + 0.25 * Math.sin(t * 0.8 + j * 2.4))).toFixed(2); if (q.o !== o) { q.o = o; q.style.opacity = o; } });
     const sx = 640 - cam * 0.03, sy = 330 - Math.abs(P.u - 3) * 62, r = 74 - Math.abs(P.u - 3) * 9; X(F.halo, `translate3d(${(sx - r * 5) * s}px,${(sy - r * 5) * s}px,0) scale(${r * 10 * s / 256})`); X(F.astre, `translate3d(${(sx - r) * s}px,${(sy - r) * s}px,0) scale(${r * 2 * s / 200})`);
-    // Les morceaux : un seul préparé ou repeint par image
-    let reste = 1; const L4 = [['nuages', NUAGES, cam + t * 40], [2, PLANS[2], cam], [1, PLANS[1], cam], [0, PLANS[0], cam]];
-    for (const [n, L, q] of L4) {
+    // Les morceaux forment un jeu d'une seule teinte. Quand la lumière a assez changé, un second jeu se prépare hors de vue, un morceau par image, puis les deux se fondent
+    const L4 = [['nuages', NUAGES, cam + t * 40], [2, PLANS[2], cam], [1, PLANS[1], cam], [0, PLANS[0], cam]], pas = AMBIANCE[Sim.ARENES[Sim.carte].id] ? 1100 : 500, J = F.jeux;
+    if (!J.length || J.length === 1 && Math.abs(J[0].cam - cam) > pas * 6) { while (J.length) oublie(J[0]); J.push(jeu(cam, 1)); } else if (J.length === 1 && Math.abs(J[0].cam - cam) > pas) J.push(jeu(cam, 0));
+    let reste = 1, manque = 0;
+    for (const G of J) for (const [n, L, q] of L4) {
       const o = q * L.f, j0 = Math.floor(o / TL), j1 = Math.floor((o + 1280) / TL), ici = L.v ? Math.round(vy * L.v * k) / d : 0; X(F.g[n], `translate3d(${Math.round(-o * px) / d}px,${ici}px,0)`);
       for (let j = j0 - 1; j <= j1 + 1; j++) {
-        const id = n + ':' + j, vu = j >= j0 && j <= j1; let T = F.vus.get(id); if (T) T.n = F.n; if (T && T.e === e || !(reste > 0 || !T && vu)) continue; reste--;
-        const H = L.h || BAS - L.y; if (!T) { const cv = document.createElement('canvas'); cv.width = Wd; cv.height = Math.ceil(H * px); cv.style.cssText = `position:absolute;left:${j * Wd / d}px;top:${Math.round(L.y * k) / d}px;width:${Wd / d}px;height:${cv.height / d}px;aspect-ratio:auto`; T = { cv, n: F.n }; F.vus.set(id, T); F.g[n].append(cv); }
-        const c = T.cv.getContext('2d', { willReadFrequently: true }); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, Wd, T.cv.height); c.setTransform(px, 0, 0, px, 0, -L.y * px); L.peint(c, j * TL / L.f, palette(teinte(e)), TL); T.e = e;
+        const id = n + ':' + j, T = G.vus.get(id), vu = j >= j0 && j <= j1; if (T) { T.n = F.n; continue; } if (reste <= 0 && !(vu && G.o > 0)) { if (vu) manque++; continue; } reste--;
+        const H = L.h || BAS - L.y, cv = document.createElement('canvas'); cv.width = Wd; cv.height = Math.ceil(H * px); cv.style.cssText = `position:absolute;left:${j * Wd / d}px;top:${Math.round(L.y * k) / d}px;width:${Wd / d}px;height:${cv.height / d}px;aspect-ratio:auto`;
+        const c = cv.getContext('2d', { willReadFrequently: true }); c.setTransform(px, 0, 0, px, 0, -L.y * px); L.peint(c, j * TL / L.f, palette(G.cam), TL); G.vus.set(id, { cv, n: F.n }); G.el[n].append(cv);
       }
     }
-    if (F.n % 30 === 0) for (const [i, T] of F.vus) if (F.n - T.n > 60) { T.cv.remove(); F.vus.delete(i); }
+    if (J.length > 1 && (J[1].o > 0 || !manque && reste > 0)) {   // fondu exact : ce que l'un perd, l'autre le gagne
+      const N = J[1]; N.o = Math.min(1, N.o + 1 / 45); for (const n in N.el) { N.el[n].style.opacity = N.o; J[0].el[n].style.opacity = 1 - N.o; } if (N.o >= 1) { oublie(J[0]); for (const n in N.el) N.el[n].style.opacity = ''; }
+    }
+    if (F.n % 30 === 0) for (const G of J) for (const [i, T] of G.vus) if (F.n - T.n > 60) { T.cv.remove(); G.vus.delete(i); }
     // Moulins : petites images animées, glissées entre deux couches
     const om = cam * 0.24; X(F.g.moulins, `translate3d(${Math.round(-om * px) / d}px,${Math.round(vy * 0.22 * k) / d}px,0)`); const la = new Set();
     strew(cam, 0.24, 520, 3, (x, q, i) => {
