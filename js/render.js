@@ -10,7 +10,7 @@
     constructor(cv) { this.cv = cv; this.c = cv.getContext('2d'); this.hote = document.getElementById('fond'); this.reset(); this.size(); addEventListener('resize', () => this.size()); }
     size() { const r = this.cv.getBoundingClientRect(); this.k = Math.min(2, Math.max(0.5, r.width * (devicePixelRatio || 1) / 1280)) * (this.q || 1); this.cv.width = Math.round(1280 * this.k); this.cv.height = Math.round(720 * this.k); }
     reset() { Mots.neuf(); this.pup = [new Puppet(0), new Puppet(1)]; this.fe = []; this.hats = []; this.txt = []; this.sp = []; this.shake = 0; this.vy = 0; this.t = this.t || 0; this.win = null; this.trail = [[], []]; this.serie = [0, 0]; this.record = [0, 0]; this.sang = 0; this.mene = -1; this.cri = null;
-      this.flash = 0; this.casse = []; this.bois = []; World.fauche = {}; this.moons = []; this.cuts = []; this.dec = []; this.gibs = []; this.bodies = []; this.jets = []; this.zoom = 1;
+      this.flash = 0; this.casse = []; this.bois = []; World.fauche = {}; this.moons = []; this.cuts = []; this.dec = []; this.gibs = []; this.bodies = []; this.broches = []; this.jets = []; this.zoom = 1;
       this.geese = []; for (let i = 0; i < 34 && Sim.GOAL; i++) { const x = -Sim.GOAL + i * Sim.GOAL / 17 + rnd(i) * 200, y = Sim.floorAt(x); if (y !== null) this.geese.push({ x, y, f: i % 2 ? 1 : -1, vx: 0, vy: 0, fly: 0 }); } }
     // Gouttes de sang : elles tachent le sol là où elles tombent
     blood(x, y, n, dir, pow = 1, up = 1) { for (let i = 0; i < n; i++) { const a = (Math.random() - 0.5) * 1.5, v = (120 + Math.random() * 620) * pow; this.fe.push({ x, y, vx: dir ? Math.cos(a) * v * dir : (Math.random() - 0.5) * v, vy: Math.sin(a) * v - 210 * up * Math.random(), s: 1.2 + Math.random() * Math.random() * 6.5, col: BLOOD[i % 3] }); } if (this.fe.length > 500) this.fe.splice(0, this.fe.length - 500); }
@@ -56,7 +56,8 @@
       if (n === 'chancelle') { this.star(d.x, d.y, 2); this.shake = Math.max(this.shake, 15); this.say(d.x, d.y - 105, Mots.dit('pousse')); if (!this.demo) Sound.play('impact'); }
       if (n === 'tink') this.star(d.x, d.y, 0.35);
       if (n === 'bonk') { this.star(d.x, d.y, 0.8); this.blood(d.x, d.y - 25, 9, 0, 0.5); this.shake = 7; }
-      if (n === 'spawn') { const pu = this.pup[d.i]; if (pu.dead) { const k = document.createElement('canvas'); k.width = k.height = pu.cv.width; k.getContext('2d').drawImage(pu.cv, 0, 0); this.bodies.push({ k, x: pu.lx, y: pu.ly }); if (this.bodies.length > 8) this.bodies.shift(); } pu.fresh(); }
+      if (n === 'spawn') { const pu = this.pup[d.i]; if (pu.dead && pu.emb && Math.abs(pu.rot) < 1.4) { this.broches.push({ pu, f: pu.emb, n: 0 }); this.pup[d.i] = new Puppet(d.i); } else { if (pu.dead) this.depouille(pu); pu.fresh(); pu.emb = null; } }   // encore sur la lame : le corps y reste, même si le joueur est revenu
+      if (n === 'lache') this.blood(p.x, p.y - 50, 26, p.ef, 0.6);
       if (n === 'land' && d.v > 500 || n === 'slide') for (let i = 0; i < 6; i++) this.sp.push({ k: 'd', x: p.x + (i - 2.5) * 9, y: p.y - 3, vx: (i - 2.5) * 45, vy: -40 * Math.random(), t: 0, l: 0.4 });
       if (n === 'win') { this.win = { t: 0, i: d.i }; }
     }
@@ -162,8 +163,9 @@
         const x = f.x + f.f * 78, y = f.y - Sim.STANCE_H[f.st], r = 9 + Math.sin(t * 22) * 3; c.fillStyle = '#fff'; c.beginPath(); for (let n = 0; n < 8; n++) { const a = n * Math.PI / 4, q = n % 2 ? r * 0.25 : r; c.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } c.fill(); }
       for (const f of g.p) if (f.dos && f.s === 'free') {           // dos exposé : cible au-dessus de la tête
         const y = f.y - 142, a = f.dos / 32; c.lineWidth = 6; c.strokeStyle = INK; c.beginPath(); c.arc(f.x, y, 9, 0, 6.3); c.stroke(); c.lineWidth = 3; c.strokeStyle = '#e0202c'; c.beginPath(); c.arc(f.x, y, 9, -1.57, -1.57 + 6.28 * a); c.stroke(); }
-      const order = g.lead === 0 ? [1, 0] : [0, 1];
-      for (const i of order) { const f = g.p[i], pu = this.pup[i], ad = g.p[1 - i]; pu.mur = Sim.DOORS.reduce((m, D, n) => { const d = (D - f.x) * f.f; return g.doors[n] < Sim.OUVRE && d > 0 && d < m ? d : m; }, 999); pu.update(f, dt, t); if (pu.skid && dt > 0.001 && Math.random() < 0.8) this.sp.push({ k: 'd', x: f.x + Math.sign(f.vx) * 34, y: f.y - 3, vx: f.vx * 0.35 * Math.random(), vy: -30 - Math.random() * 90, t: 0, l: 0.45 }); { const st = Math.floor(pu.ph / Math.PI); if (st !== pu.st0 && f.ground && f.s === 'free' && Math.abs(f.vx) > 90 && !this.demo) Sound.play('pas', { v: Math.abs(f.vx) }); pu.st0 = st; } this.battant(c, g, f.x, () => { this.slash(c, f, i, dt); const W = Sim.SPEC.poignard.wu; if (!(f.s === 'spec' && f.w === 'poignard' && f.t > W - 5 && f.t <= W + 1)) pu.draw(c, f, dt, t, k); if (f.s === 'spec' && f.w === 'sabre') this.toupie(c, f, i); }); }
+      const order = g.p[0].emb ? [1, 0] : g.p[1].emb ? [0, 1] : g.lead === 0 ? [1, 0] : [0, 1];   // l'embroché par-dessus : la lame entre dans le corps et ressort derrière
+      for (const i of order) { const f = g.p[i], pu = this.pup[i], ad = g.p[1 - i]; pu.mur = Sim.DOORS.reduce((m, D, n) => { const d = (D - f.x) * f.f; return g.doors[n] < Sim.OUVRE && d > 0 && d < m ? d : m; }, 999); if (f.s === 'dead' && f.emb) { pu.emb = { ...f }; if (Math.random() < dt * 9) this.blood(f.x + f.ef * 4, f.y - Sim.STANCE_H[f.emb - 1], 1, 0, 0.12); } else if (pu.emb) pu.emb = f.s === 'dead' ? { ...f } : null; pu.update(f, dt, t); if (pu.skid && dt > 0.001 && Math.random() < 0.8) this.sp.push({ k: 'd', x: f.x + Math.sign(f.vx) * 34, y: f.y - 3, vx: f.vx * 0.35 * Math.random(), vy: -30 - Math.random() * 90, t: 0, l: 0.45 }); { const st = Math.floor(pu.ph / Math.PI); if (st !== pu.st0 && f.ground && f.s === 'free' && Math.abs(f.vx) > 90 && !this.demo) Sound.play('pas', { v: Math.abs(f.vx) }); pu.st0 = st; } this.battant(c, g, f.x, () => { this.slash(c, f, i, dt); const W = Sim.SPEC.poignard.wu; if (!(f.s === 'spec' && f.w === 'poignard' && f.t > W - 5 && f.t <= W + 1)) pu.draw(c, f, dt, t, k); if (f.s === 'spec' && f.w === 'sabre') this.toupie(c, f, i); }); }
+      this.pendus(c, g, dt, t, k);
       // Charly parle tout seul, par écrit
       if (!this.demo && g.phase === 'fight') for (const f of g.p) if (SKIN[f.i].vif && f.s === 'free' && f.ground && !g.lu) { const N = this.nf = this.nf || [2, 3]; if ((N[f.i] -= dt) < 0) { N[f.i] = 5 + Math.random() * 6; this.say(f.x, f.y - 128, Mots.dit('nerfs')); } }
       for (const m of this.moons) {                              // lune fendue : le croissant se dessine pendant la descente, puis s'efface
@@ -199,6 +201,16 @@
     toupie(c, f, i) {                                            // anneaux de lame autour du duelliste
       const n = f.t - Sim.SPEC.sabre.wu; if (n <= 0 || n > Sim.SPEC.sabre.act) return; c.lineCap = 'round';
       for (let m = 0; m < 4; m++) { const a = n * 0.62 + m * 1.7, y = f.y - 34 - m * 19 + Math.sin(n * 0.3 + m) * 7; for (let q = 13; q >= 0; q--) { c.globalAlpha = 0.95 * (1 - q / 14); c.strokeStyle = q > 2 ? SKIN[i].trail || (m % 2 ? '#fff' : SKIN[i].plume) : '#fff'; c.lineWidth = 9 - q * 0.55; c.beginPath(); c.ellipse(f.x, y, 104, 20, 0, a - (q + 1) * 0.3, a - q * 0.3 + 0.03); c.stroke(); } } c.globalAlpha = 1;
+    }
+    depouille(pu) { const k = document.createElement('canvas'); k.width = k.height = pu.cv.width; k.getContext('2d').drawImage(pu.cv, 0, 0); this.bodies.push({ k, x: pu.lx, y: pu.ly }); if (this.bodies.length > 8) this.bodies.shift(); }
+    // Corps embrochés dont le joueur est déjà reparu : ils suivent la lame, puis tombent quand elle bouge
+    pendus(c, g, dt, t, k) {
+      this.broches = this.broches.filter(b => {
+        const f = b.f, by = g.p[1 - f.i]; f.t += dt * 60;
+        if (f.emb) { if (Sim.tient(by, f)) { f.x += (by.x + by.f * Sim.broche(by) - f.x) * Math.min(1, dt * 13); f.y = by.y; } else { this.blood(f.x, f.y - 50, 26, f.ef, 0.6); f.emb = 0; f.vx = f.ef * 40; } }
+        else { b.n += dt; f.x += f.vx * dt; f.vx *= Math.exp(-dt * 5); }
+        b.pu.update(f, dt, t); this.battant(c, g, f.x, () => b.pu.draw(c, f, dt, t, k)); if (b.n < 0.9) return true; this.depouille(b.pu); return false;
+      });
     }
     // Porte fermée : rien de ce qui est d'un côté ne se dessine de l'autre
     battant(c, g, x, fn) {

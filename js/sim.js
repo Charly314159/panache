@@ -19,7 +19,7 @@
     fleuret:   { nom: 'Fleuret', len: 74, wu: 4, act: 8, rec: 16, step: 340, ext: 32, sweep: 0, run: 1.04 },
     katana:    { nom: 'Katana', len: 66, wu: 9, act: 7, rec: 18, step: 720, ext: 8, sweep: 32, run: 1, guardAll: true },
     poignard:  { nom: 'Poignard', len: 28, wu: 3, act: 6, rec: 7, step: 640, ext: 12, sweep: 0, run: 1.16 },
-    arc:       { nom: 'Arc', len: 0, draw: 24, run: 1, bow: true },
+    arc:       { nom: 'Arc', len: 0, draw: 17, run: 1.1, bow: true },
     deuxmains: { nom: 'Épée à deux mains', len: 92, wu: 16, act: 9, rec: 23, step: 300, ext: 4, sweep: 64, run: 0.88, heavy: true }
   };
   // Un coup par garde [basse, moyenne, haute], au rythme de chaque arme :
@@ -74,7 +74,7 @@
     return 0;
   }
   const DOOM = 46, WAVE = { v: 800, life: 62 }, ENCRE = { v: 640, life: 90 };                // tranché mais encore debout ; onde de choc au sol
-  const gain = (f, n) => { f.sp = Math.min(100, f.sp + n); };
+  const gain = (f, n) => { if (!f.sx) f.sp = Math.min(100, f.sp + n); };
   const FISTS = { wu: 3, act: 6, rec: 9, step: 380, sweep: 20 };
   const PARADE = 11, PARADE_END = 25;                          // images de parade active, puis durée totale
   // Temps et portée du coup en cours : fente = plus loin mais plus longue à récupérer ; riposte = immédiate
@@ -88,7 +88,7 @@
   const RAMASSE = 72, aPortee = (g, f, s) => !s.gone && !s.fly && s.t > 26 && s.w !== 'fleche' && Math.abs(f.x - s.x) < RAMASSE && Math.abs(f.y - s.y) < 70 && cloison(g, f.x, s.x) < 0;   // arme au sol à portée de main
   const CRAN = 10;                                             // images de maintien avant le cran de garde suivant
   const DOS = 32;                                              // images passées de dos après avoir sauté par-dessus l'autre
-  const ARROW = 900, AMMO = 5, isBow = f => f.w === 'arc';
+  const ARROW = 900, AMMO = 6, isBow = f => f.w === 'arc';
 
   // Terrain : moitié droite, reproduite en miroir. y négatif = plus haut. Les trous sont les vides.
   // pieges : ['lame', x, période, phase] balancier qui tranche (se baisser, glisser, ou passer au bon moment) ; ['marteau', x, période, phase] masse qui tombe
@@ -196,13 +196,17 @@
   function mkFighter(i, x) {
     return { i, x, y: 0, vx: 0, vy: 0, f: i ? -1 : 1, st: 1, ground: true, crouch: false,
       s: 'free', t: 0, hit: false, w: ORDER[0], ammo: AMMO, next: 1, upT: 0, downT: 0, lev: 0, raised: false,
-      runT: 0, inv: 0, off: 0, cool: 0, coyote: 0, jbuf: 0, abuf: 0, k: 0, rip: 0, imp: 0, set: 0, vault: 0, over: false, dos: 0, lx: 0, ly: 0, ls: 0, nog: 0, blk: 0, bz: 1, sp: 0, kv: 1, kx: 0, dm: 0, fu: 0, jt: 99, jy: 0, kills: 0, prev: 0, el: 0, q: 0 };
+      runT: 0, inv: 0, off: 0, cool: 0, coyote: 0, jbuf: 0, abuf: 0, k: 0, rip: 0, imp: 0, set: 0, vault: 0, over: false, dos: 0, lx: 0, ly: 0, ls: 0, nog: 0, blk: 0, bz: 1, sp: 0, kv: 1, kx: 0, dm: 0, emb: 0, ef: 0, fu: 0, jt: 99, jy: 0, kills: 0, prev: 0, el: 0, q: 0, sx: 0, rm: 0 };
   }
+  // Variantes de soirée : 1 tous au poignard, 2 un seul spécial chacun (jauge pleine au départ, jamais regagnée), 3 lancers uniquement
+  const VARIANTES = ['Règles normales', 'Tous au poignard', 'Un seul spécial chacun', 'Lancers uniquement'], JETS = ['sabre', 'fleuret', 'katana', 'poignard', 'deuxmains'];
+  const arme = (g, f) => g.kat ? 'katana' : g.v === 1 ? 'poignard' : g.v === 3 ? JETS[f.next % 5] : ORDER[f.next % ORDER.length];
   // kat : mode manga, tout le monde au katana (dans l'état du jeu, donc identique des deux côtés en ligne)
-  function create(kat, map = 0) {
+  function create(kat, map = 0, v = 0) {
+    if (kat && v === 1) v = 0;                                   // en manga, le katana et rien d'autre
     charge(map);
-    const p = [mkFighter(0, -260), mkFighter(1, 260)]; if (kat) for (const f of p) f.w = 'katana';
-    return { frame: 0, phase: 'intro', pt: 0, kat: kat ? 1 : 0, map, tk: 0, p,
+    const p = [mkFighter(0, -260), mkFighter(1, 260)]; for (const f of p) { if (kat) f.w = 'katana'; else if (v === 1) f.w = 'poignard'; if (v > 1) f.sx = 1; if (v === 2) f.sp = 100; }
+    return { frame: 0, phase: 'intro', pt: 0, kat: kat ? 1 : 0, v, map, tk: 0, p,
       doors: DOORS.map(() => 0), swords: [], waves: [], rains: [], sid: 1, lead: -1, ch: 0, cht: 0, lu: null, cam: 0, stop: 0, winner: -1 };
   }
 
@@ -285,6 +289,7 @@
       const h = f.y - ly, d = (lx - f.x) * side;
       if (h > 66 && h < 136 && d > -6 && d < 30 && dx !== -side) { f.s = 'hang'; f.t = 0; f.lx = lx; f.ly = ly; f.ls = side; f.f = side; f.vx = f.vy = 0; f.upT = 0; ev('grab', { i: f.i }); return; }
     }
+    if (g.v === 3 && !f.w && f.s === 'free' && ++f.rm > 50) { f.rm = 0; f.w = arme(g, f); f.next++; ev('pick', { i: f.i }); }   // lancers uniquement : une autre arme arrive
     if (f.s === 'free') {
       f.upT = inp & U ? f.upT + 1 : 0; f.downT = inp & D ? f.downT + 1 : 0;
       if (f.ground) {
@@ -325,10 +330,11 @@
       else if (f.abuf) {
         f.abuf = 0;
         if (!f.ground && f.w && inp & U) windThrow(g, f, o, ev);   // lancer plongeant
+        else if (!f.ground && f.w && g.v === 3) windThrow(g, f, o, ev);
         else if (!f.ground && f.w && !isBow(f)) { f.s = 'air'; f.t = 0; f.hit = false; f.vx = f.f * Math.max(AIR[f.w].vx, f.vx * f.f); if (f.vy < 0) f.vy *= 0.45; ev('swing', { i: f.i, w: f.w }); }
         else if (!f.ground) { f.s = 'dive'; f.t = 0; f.hit = false; f.vx = f.f * 600; f.vy = 720; ev('dive', { i: f.i }); }
         else if (canExec(f, o, 150) && cloison(g, f.x, o.x) < 0) execute(g, f, o, ev);
-        else if (f.raised || (inp & U) && o.dos && f.w && !isBow(f)) windThrow(g, f, o, ev);
+        else if (f.raised || g.v === 3 && f.w && dx !== -f.f || (inp & U) && o.dos && f.w && !isBow(f)) windThrow(g, f, o, ev);
         else if (isBow(f)) { f.s = 'aim'; f.t = 0; f.crouch = false; ev('draw', { i: f.i }); }
         else if (f.w && dx === -f.f && !f.dos) { f.s = 'parade'; f.t = 0; f.bz = !o.ground ? 2 : zone(o); f.crouch = false; ev('guard', { i: f.i }); }
         else { f.s = 'attack'; f.t = 0; f.hit = false; f.crouch = false; f.el = elan(f); f.k = f.rip ? 2 : f.w && dx === f.f ? 1 : 0; f.rip = 0; ev('swing', { i: f.i, w: f.w, e: f.w && !coup(f).sweep }); }
@@ -422,13 +428,13 @@
     } else if (f.s === 'parade') {
       f.vx = approach(f.vx, 0, 40); if (f.t > PARADE_END) free(f);
     } else if (f.s === 'aim') {                                // arc : maintenir pour viser, relâcher pour tirer
-      f.vx = approach(f.vx, dx * 110, 50); if (dx && contre(g, f, dx)) f.f = dx; else if (o.s !== 'dead') f.f = o.x >= f.x ? 1 : -1;
+      f.vx = approach(f.vx, dx * 210, 50); if (dx && contre(g, f, dx)) f.f = dx; else if (o.s !== 'dead') f.f = o.x >= f.x ? 1 : -1;
       if (press & U) f.st = Math.min(2, f.st + 1); if (press & D) f.st = Math.max(0, f.st - 1);
       if (f.jbuf || !f.ground) free(f);
       else if (f.t >= WEAPONS.arc.draw && !(inp & A)) {
         const pi = cloison(g, f.x, f.x + f.f * 80); if (pi >= 0) defonce(g, pi, f.f, ev);   // à bout portant, la flèche fait sauter la porte
         g.swords.push({ id: g.sid++, x: f.x + f.f * 34, y: bladeY(f), vx: f.f * ARROW, vy: 0, w: 'fleche', own: f.i, fly: true, rest: false, t: 0 });
-        ev('shoot', { i: f.i }); f.s = 'stun'; f.t = 0; f.vx = -f.f * 90; if (--f.ammo <= 0) { f.w = null; ev('empty', { i: f.i }); } trim(g);
+        ev('shoot', { i: f.i }); f.s = 'stun'; f.t = 7; f.vx = -f.f * 340; if (--f.ammo <= 0) { f.w = null; ev('empty', { i: f.i }); } trim(g);
       }
     } else if (f.s === 'dive') {
       if (f.ground) { f.s = 'stun'; f.t = 6; f.vx *= 0.4; }
@@ -443,7 +449,7 @@
     } else if (f.s === 'slide') {
       f.vx = approach(f.vx, 0, 13);
       if (f.abuf && o.s === 'down') { if (!o.ground) f.abuf = 2; else if (canExec(f, o, 150)) { f.abuf = 0; execute(g, f, o, ev); return; } }
-      else if (f.abuf && f.w && !isBow(f)) { f.abuf = 0; f.s = 'slash'; f.t = 0; f.hit = false; ev('swing', { i: f.i, w: f.w }); return; }
+      else if (f.abuf && f.w && !isBow(f) && g.v !== 3) { f.abuf = 0; f.s = 'slash'; f.t = 0; f.hit = false; ev('swing', { i: f.i, w: f.w }); return; }
       if (f.t > 26 || !f.ground) { free(f); if (inp & D) { f.downT = 10; f.crouch = true; } };
     } else if (f.s === 'stun') {
       f.vx = approach(f.vx, 0, 26); if (f.t > 16) free(f);
@@ -517,7 +523,16 @@
   }
   function free(f) { f.hit = false; f.imp = 0; f.s = 'free'; f.t = 0; f.runT = 0; f.upT = 0; f.downT = 0; f.lev = 0; f.raised = false; f.crouch = false; }
 
+  // Embroché : le corps reste sur la lame tant que celui qui la tient ne la bouge pas (garde, pas, coup, saut, demi-tour).
+  // Un court répit laisse finir le pas pendant lequel l'autre s'est empalé.
+  const tient = (by, o) => guarding(by) && by.st === o.emb - 1 && by.f === o.ef && (Math.abs(by.vx) < 60 || o.t < 14 && by.vx * by.f > 0);
+  const broche = by => Math.max(46, 36 + WEAPONS[by.w].len * 0.55);
   function move(g, f, ev) {
+    if (f.s === 'dead' && f.emb) {
+      const by = g.p[1 - f.i];
+      if (tient(by, f)) { f.x += (by.x + by.f * broche(by) - f.x) * 0.2; f.y = approach(f.y, by.y, 3); f.vx = f.vy = 0; f.ground = true; return; }
+      f.emb = 0; f.vx = f.ef * 40; f.vy = 0; f.ground = false; ev('lache', { i: f.i });
+    }
     if (f.s === 'dead' && f.y > 900) return;
     if (f.s === 'hang' || f.s === 'climb') {
       const u = f.s === 'climb' ? Math.min(1, f.t / CLIMB) : 0, up = Math.min(1, u / 0.65), side = Math.max(0, (u - 0.5) / 0.5);
@@ -585,7 +600,7 @@
   function windThrow(g, f, o, ev) { f.s = 'throw'; f.t = o.dos || !f.ground ? Math.max(0, THROW[f.w].wu - (o.dos ? 3 : 7)) : 0; f.raised = false; f.crouch = false; ev('wind', { i: f.i }); }
   function throwSword(g, f, ev) {
     const T = THROW[f.w]; ev('throw', { i: f.i, w: f.w });
-    g.swords.push({ id: g.sid++, x: f.x + f.f * 40, y: f.y - 92, am: f.ammo, vx: f.f * T.v, vy: f.ground ? T.vy : T.v * 0.44, haut: !f.ground, w: f.w, own: f.i, fly: true, rest: false, t: 0 });
+    g.swords.push({ id: g.sid++, x: f.x + f.f * 40, y: f.y - (g.v === 3 && f.ground ? [40, 66, 92][f.st] : 92), am: f.ammo, vx: f.f * T.v, vy: f.ground ? T.vy : T.v * 0.44, haut: !f.ground, w: f.w, own: f.i, fly: true, rest: false, t: 0 });
     f.w = null;
     trim(g);
   }
@@ -617,7 +632,7 @@
     }
     // Empalement : au sol, au même niveau, et la pointe en plein corps. Par-dessus (saut) ou par-dessous (accroupi), on passe.
     const adv = -o.vx * f.f, gap = o.y - bladeY(f);
-    if (guarding(f) && f.set > 4 && o.ground && Math.abs(o.y - f.y) < 20 && gap > 20 && gap < height(o) - 12 && (o.s === 'free' || o.s === 'attack' && !o.hit)
+    if (g.v !== 3 && guarding(f) && f.set > 4 && o.ground && Math.abs(o.y - f.y) < 20 && gap > 20 && gap < height(o) - 12 && (o.s === 'free' || o.s === 'attack' && !o.hit)
       && adv > 40 && d > 14 && d < idleReach(f) + 2 + (adv > 400 ? adv / 60 : 0) && !(guarding(o) && o.f === -f.f && same(f, o))) {
       o.imp++;
       if (court(o)) return 'empale';                             // en pleine course : aussitôt, quelle que soit sa garde
@@ -695,6 +710,7 @@
     o.vx = how === 'finish' ? 0 : how === 'empale' ? -dir * 250 : dir * (cut === 'half' ? 150 : 260);   // l'empalé glisse le long de la lame
     o.vy = cut === 'half' && how !== 'trou' && how !== 'finish' ? -220 : 0; o.ground = false; o.crouch = false; o.raised = false;
     if (how === 'finish') o.ground = true;
+    if (how === 'empale' && by.s !== 'dead') { o.emb = by.st + 1; o.ef = by.f; }
     g.stop = how === 'trou' ? 2 : 7;
     ev('kill', { i: o.i, x: o.x, y: o.y - 60, dir, how, cut, kw, vw, dos, atk: by.s, sw: how === 'spec' ? jw : null, pg: how === 'piege' ? jw : null, jw: how === 'jet' ? jw : null });
     if (by.s !== 'dead') { by.kills++; if (g.lead !== by.i) { g.lead = by.i; ev('lead', { i: by.i }); } }
@@ -706,8 +722,8 @@
     for (const p of PIEGES) if (Math.abs(x - p.x) < 200) x = p.x + (x >= p.x ? 200 : -200);
     for (let k = 0; k < 12 && (floorAt(x - 50) === null || floorAt(x + 50) === null); k++) x += x > g.cam ? -40 : 40;
     for (const D of DOORS) if (Math.abs(x - D) < 50) x = D + (x > g.cam ? -50 : 50);
-    f.w = g.kat ? 'katana' : ORDER[f.next % ORDER.length]; f.next++; f.ammo = AMMO;
-    f.x = x; f.y = floorAt(x) === null ? -300 : floorAt(x) - 330; f.vx = 0; f.vy = 200; f.ground = false; f.st = 1; f.vault = 0; f.over = false; f.dos = 0; f.inv = 32; f.off = 0;
+    f.w = arme(g, f); f.rm = 0; f.next++; f.ammo = AMMO;
+    f.x = x; f.y = floorAt(x) === null ? -300 : floorAt(x) - 330; f.vx = 0; f.vy = 200; f.ground = false; f.st = 1; f.vault = 0; f.over = false; f.dos = 0; f.inv = 32; f.off = 0; f.emb = 0;
     f.f = g.p[1 - f.i].x >= x ? 1 : -1; free(f);
     ev('spawn', { i: f.i, x: f.x, y: f.y });
   }
@@ -785,9 +801,9 @@
     return h >>> 0;
   }
   charge(0);
-  const Sim = { ARENES, charge, piege, danger, LAME, MARTEAU, OUVRE, cache, surface, NOIR,
+  const Sim = { ARENES, VARIANTES, charge, piege, danger, LAME, MARTEAU, OUVRE, cache, surface, NOIR,
     get carte() { return carte; }, get ZONES() { return ZONES; }, get DOORS() { return DOORS; }, get PIEGES() { return PIEGES; }, get LEDGES() { return LEDGES; }, get FLOORS() { return FLOORS; }, get PLATS() { return PLATS; }, get GOAL() { return GOAL; }, get GATE() { return GATE; }, get WORLD_END() { return WORLD_END; },
-    cloison, KATA, ENCRE, specOf, garde, RAIN, rainX, SPEC, DOOM, WAVE, AIR, SLASH, zone, guards, THROW, HANG, CLIMB, EXEC, DT, L, R, U, D, A, J, VIEW_W, HALF, STANCE_H, WEAPONS, ORDER, RUN,
+    cloison, tient, broche, KATA, ENCRE, specOf, garde, RAIN, rainX, SPEC, DOOM, WAVE, AIR, SLASH, zone, guards, THROW, HANG, CLIMB, EXEC, DT, L, R, U, D, A, J, VIEW_W, HALF, STANCE_H, WEAPONS, ORDER, RUN,
     VIF, PETIT, LUNE, ouvert, contre, COUPS, coup, elan, court, create, step, clone, checksum, floorAt, timing, PARADE, idleReach, lungeReach, bladeY, height, dirOf, guarding };
   if (typeof module !== 'undefined') module.exports = Sim; else root.Sim = Sim;
 })(typeof window !== 'undefined' ? window : globalThis);

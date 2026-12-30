@@ -214,6 +214,10 @@
       if (f.s === 'pin' || f.s === 'dead' && this.lie) {               // au sol : supplie, se débat, puis plus rien
         const z = f.s === 'pin' ? 1 : Math.max(0, 1 - f.t / 26), j = Math.sin(t * 27) * 5 * z, m = Math.sin(t * 19) * 7 * z;
         Object.assign(P, { hx: -6, hy: -12, le: -1.45, ax: 42 + m, ay: -5 - Math.max(0, m) * 1.6, bx: 44 - m, by: -2 - Math.max(0, -m) * 1.6, px: lerp(-44, -26, z), py: lerp(-5, -46, z) + j, qx: lerp(-36, -34, z), qy: lerp(-4, -44, z) - j, hd: 0.1 + j * 0.04 });
+      } else if (f.s === 'dead' && f.emb) {                            // embroché : pend sur la lame, la plaie à sa hauteur
+        const tl = this.s.vif ? Sim.PETIT : 1, H = Sim.STANCE_H[f.emb - 1] / tl, le = [0.5, 0.42, 0.24][f.emb - 1], w = f.emb === 3 ? 36 : 26, z = Math.max(0, 1 - f.t / 60), j = Math.sin(t * 24) * 7 * z, b = Math.sin(t * 1.7) * 2.5;
+        P.le = le + j * 0.006; P.hx = -Math.sin(le) * w; P.hy = -(H - Math.cos(le) * w); const X = P.hx + Math.sin(le) * 38, Y = P.hy - Math.cos(le) * 38;
+        Object.assign(P, { px: X + 8 + b + j, py: Y + 47, qx: X - 2 + b * 0.7 - j, qy: Y + 47, hd: 0.62 + b * 0.012, ax: [22, 9, 3][f.emb - 1] + j * 0.5, bx: [-42, -20, -14][f.emb - 1] - j * 0.5, ay: 0, by: 0 }); this.pal = false;
       } else if (f.s === 'dead' && this.cut && f.t < FALL[this.cut]) this.agony(P, f);
       else if (f.s === 'dead') { const q = t * 13, k = f.ground ? 0 : 1; P.hy = -53; P.le = -0.12; P.ax = 12 + Math.sin(q) * 8 * k; P.ay = -4; P.bx = -10; P.by = -5; P.px = 9 + Math.sin(q) * 14 * k; P.py = -44 - 40 * k; P.qx = 3 - 22 * k; P.qy = -128 + 40 * k; P.hd = 0.35; }
       if (this.look) { P.hd = -0.75; P.le = -0.1; P.px = 24; P.py = -60; P.pa = 0.9; }
@@ -247,7 +251,7 @@
       if (pv > 0.001) { const M = { px: 11, py: -80, pa: f.w === 'arc' ? 0 : -1.52, qx: 5, qy: -66, le: 0.03, hx: 0, hd: 0, nr: 0 }; if (f.ground) Object.assign(M, { ax: 7, ay: -7, bx: -7, by: 0, hy: Math.min(-44, P0.hy + 4) }); this.vue = { ...P0 }; for (const n in M) this.vue[n] = lerp(P0[n], M[n], pv); }
       if (f.s === 'spec' && f.w === 'sabre') { const k = f.t - Sim.SPEC.sabre.wu; if (k > 0 && k < Sim.SPEC.sabre.act) { const q = Math.cos(k * 0.62) * f.f; this.f = Math.abs(q) < 0.14 ? 0.14 * Math.sign(q || 1) : q; } }
       if (f.s === 'dead' && this.lie) { this.dead = true; this.rot = 0; }
-      else if (f.s === 'dead') { this.dead = true; const g = (f.vx * f.f <= 0 ? -1 : 1) * f.f * Math.PI / 2 * (this.pal ? -1 : 1); if (!this.fall) this.fall = g; if (!this.cut || f.t >= FALL[this.cut]) this.rot = lerp(this.rot, this.fall, 1 - Math.exp(-dt * (f.ground ? 13 : 3.2))); } else { this.fall = 0; this.flip = f.vault && !f.ground ? Math.min(Math.PI * 2, (this.flip || 0) + dt * (f.s === 'free' ? 10.5 : 30)) : 0; this.rot = this.flip * (f.vault || 1); }
+      else if (f.s === 'dead') { this.dead = true; const g = (f.vx * f.f <= 0 ? -1 : 1) * f.f * Math.PI / 2 * (this.pal ? -1 : 1); if (f.emb) { this.rot = 0; this.fall = 0; } else if (!this.fall) this.fall = g; if (!f.emb && (!this.cut || f.t >= FALL[this.cut])) this.rot = lerp(this.rot, this.fall, 1 - Math.exp(-dt * (f.ground ? 13 : 3.2))); } else { this.fall = 0; this.flip = f.vault && !f.ground ? Math.min(Math.PI * 2, (this.flip || 0) + dt * (f.s === 'free' ? 10.5 : 30)) : 0; this.rot = this.flip * (f.vault || 1); }
       this.sq = lerp(this.sq, 1 + (f.ground ? 0 : Math.min(0.06, Math.abs(f.vy) / 14000)), 0.3);
     }
     chain(old, n, x, y, seg, fx, fy, dt) {                       // chaîne de Verlet en coordonnées monde

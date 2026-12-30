@@ -128,10 +128,10 @@
         if (!this.pk) this.pk = c.pick * (0.6 + rnd() * 0.9) | 0; if (this.pk > 1) { this.pk--; return 0; } return S.D; }
       if (arm && (ad > 90 || o.s === 'dead')) go = Math.abs(arm.x - f.x) < 14 ? 0 : arm.x > f.x ? 1 : -1;
       else if (!alive || ad > 380) go = lead ? dir : to;
-      else if (f.w === 'arc' && (ad > 90 || f.s === 'aim')) {   // archer : garder ses distances, viser à côté de la garde
+      else if (f.w === 'arc' && (ad > 40 || f.s === 'aim')) {   // archer : garder ses distances, viser à côté de la garde
         go = ad < 250 ? -to : ad > 560 ? to : 0; if (go === -to && S.floorAt(f.x + go * 70) === null) go = 0;
         if (f.s === 'aim') { if (--this.hold > 0) m |= S.A; }
-        else if (!this.rest) { m |= S.A; this.hold = 20 + rnd() * 26 | 0; this.rest = c.react + 14; }
+        else if (!this.rest) { m |= S.A; this.hold = ad < 170 ? 18 : 20 + rnd() * 22 | 0; this.rest = c.react + 14; }
         if (--this.wait <= 0) { this.wait = c.react + rnd() * 20 | 0; this.want = rnd() < c.parry ? (o.crouch ? 0 : (o.st + 1 + (rnd() * 2 | 0)) % 3) : rnd() * 3 | 0; }
       }
       else if (o.s === 'down') { go = ad > 60 ? to : 0; if (ad < 110 && f.s === 'free' && !this.rest) { m |= S.A; this.rest = 8; } }

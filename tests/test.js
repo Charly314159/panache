@@ -91,6 +91,13 @@ T('tomber dans un trou donne la priorité à l’autre', () => { const g = ready
 const walk = (d, a, b, inp, n) => { const g = ready(d, a, b), e = []; run(g, 12); for (let i = 0; i < n; i++) S.step(g, typeof inp === 'function' ? inp(i) : inp, 0, (t, x) => e.push(t === 'kill' ? x.how : t)); return { g, e }; };
 T('au pas sur une lame : piqué d’abord, empalé seulement si on insiste', () => { let r = walk(170, { st: 2 }, { st: 0 }, S.R, 60); assert(r.e.indexOf('pique') >= 0 && r.e.indexOf('empale') > r.e.indexOf('pique')); r = walk(170, { st: 2 }, { st: 0 }, i => i < 24 ? S.R : S.L, 60); assert(r.e.includes('pique')); assert.notEqual(r.g.p[0].s, 'dead'); });
 T('en pleine course sur une lame : empalé', () => { const r = walk(600, { st: 2 }, { st: 0 }, S.R, 90); assert(r.e.includes('empale')); });
+T('l’empalé reste sur la lame tant qu’elle ne bouge pas', () => {
+  for (const w of ['sabre', 'fleuret', 'katana', 'poignard', 'deuxmains']) for (const st of [0, 1, 2]) {
+    const go = (inp, n) => { const r = walk(600, { st: 1 }, { st, w }, S.R, 90), [a, b] = r.g.p; assert(r.e.includes('empale'), w + st); assert(a.emb, 'accroché ' + w + st); run(r.g, n, 0, inp); return [a, b, r.g]; };
+    let [a, b] = go(0, 20); assert(a.emb && a.s === 'dead' && Math.abs(a.x - b.x) < 100, 'tient ' + w + st);
+    for (const inp of [S.R, S.L, S.A, S.J, st ? S.D : S.U]) { [a] = go(inp, 16); assert(!a.emb, 'lâche ' + w + st + ' ' + inp); }
+  }
+});
 T('en pleine course la garde ne compte pas : même garde, on s’empale ; et la lame du coureur ne menace personne', () => {
   for (const st of [0, 1, 2]) { const r = walk(700, { st }, { st }, S.R, 90); assert(r.e.includes('empale'), 'garde ' + st); }
   for (const w of ['sabre', 'fleuret', 'katana', 'poignard', 'deuxmains']) for (let d = 690; d < 712; d++) { const r = walk(d, { st: 1, w }, { st: 1, w: 'sabre' }, S.R, 100); assert(r.e.includes('empale'), w + ' à ' + d); }
@@ -254,4 +261,26 @@ T('Charly : plus rapide que tous les autres avec chaque arme, plus petit, et pr�
   let lent = 1e9, autre = 0; for (const w of S.ORDER) { lent = Math.min(lent, va(w, 1)); autre = Math.max(autre, va(w, 0)); } console.log(`    en 32 images : Charly au plus lent ${Math.round(lent)}, les autres au plus vite ${Math.round(autre)}`); assert(lent > autre);
   for (const w in S.COUPS) for (const st of [0, 1, 2]) { const a = S.timing({ w, st, k: 0, q: 1 }), b = S.timing({ w, st, k: 0, q: 0 }); assert(a.wu <= b.wu && a.rec < b.rec); }
   const g = S.create(); g.p[0].q = 1; assert(S.height(g.p[0]) < S.height(g.p[1])); assert.equal(S.clone(g).p[0].q, 1);
+});
+const F = require('../js/film.js'), E = require('../js/ecole.js');
+T('variantes : poignards, un seul spécial, lancers uniquement', () => {
+  const partie = (v, kat, n = 5000) => { const g = S.create(kat, 0, v), ia = [new AI(0, 'normal'), new AI(1, 'normal')], h = {}, w = new Set(); let sp = [0, 0]; for (let i = 0; i < n && g.phase !== 'over'; i++) { S.step(g, ia[0].think(g), ia[1].think(g), (t, d) => { if (t === 'kill') h[d.how] = (h[d.how] || 0) + 1; if (t === 'spec') sp[d.i]++; }); for (const f of g.p) if (f.w) w.add(f.w); } return { g, h, w, sp }; };
+  let r = partie(1, false); assert.deepEqual([...r.w], ['poignard']); assert.deepEqual([...partie(1, true).w], ['katana']);
+  r = partie(2, false); assert(r.sp[0] <= 1 && r.sp[1] <= 1); assert.equal(S.create(false, 0, 2).p[1].sp, 100);
+  for (const kat of [false, true]) { r = partie(3, kat); assert(r.h.jet > 0, JSON.stringify(r.h)); assert(!r.h.lame && !r.h.empale && !r.h.spec, JSON.stringify(r.h)); }
+});
+T('lancers uniquement : la garde choisit la hauteur, et une autre arme arrive', () => {
+  for (const st of [0, 1, 2]) { const g = S.create(false, 0, 3); run(g, 80); Object.assign(g.p[0], { x: -150, st }); Object.assign(g.p[1], { x: 150, w: null }); g.p[1].rm = -999; let k = 0; const ev = (t, d) => { if (t === 'kill') k = d.how; }; run(g, 1, S.A, 0, ev); run(g, 40, 0, 0, ev); assert.equal(k, 'jet', 'garde ' + st); run(g, 60); assert(g.p[0].w, 'réarmé'); }
+});
+T('ralenti : la dernière mort du perdant est rejouée à l’identique, en local comme en ligne', () => {
+  const g = S.create(false, 1), f = new F(), ia = [new AI(0, 'normal'), new AI(1, 'normal')], morts = []; for (let i = 0; i < 2500; i++) { const a = ia[0].think(g), b = ia[1].think(g); f.pas(g, a, b); S.step(g, a, b, (t, d) => { if (t === 'kill') { f.mort(f.n - 1, d.i); morts.push([f.n - 1, d.i]); } }); }
+  for (const i of [0, 1]) { const m = morts.filter(x => x[1] === i).pop(); if (!m) continue; const x = f.extrait(i); assert(x && x.k === m[0], 'mort ' + i); assert(x.n <= x.k - 60 || x.n === 0); let vu = 0; for (let n = x.n; n < x.fin; n++) S.step(x.g, x.a[n] | 0, x.b[n] | 0, (t, d) => { if (t === 'kill' && d.i === i && n === x.k) vu = 1; }); assert(vu); }
+});
+T('entraînement : chaque leçon se réussit, et rater ne bloque rien', () => {
+  const { L: G, R: D, U: H, D: B, A, J } = S; for (const kat of [false, true]) {
+    const e = new E(kat, 0); let n = 0; const vers = (f, z, i) => f.st === z || i % 8 > 1 ? 0 : f.st < z ? H : B;
+    const joue = [(a, b, i) => b.st === [1, 2, 0][e.k % 3] && i > 40 ? a.st === b.st ? vers(a, b.st === 1 ? 2 : 1, i) : b.x - a.x > 132 ? (i % 6 < 2 ? D : 0) : i % 20 === 0 ? A : 0 : 0, (a, b, i) => vers(a, b.st, i), (a, b) => b.s === 'attack' && b.t === 2 ? G | A : 0, () => 0, (a, b, i) => a.raised ? i % 10 ? H : H | A : H, (a, b, i) => i === 30 ? A | J : 0];
+    for (let l = 0; l < joue.length; l++) { let i = 0; while (e.l === l && i++ < 4000) { const [a, b] = e.g.p; e.pas(joue[l](a, b, e.n), () => {}); } assert.equal(e.l, l + 1, 'leçon ' + (l + 1) + (kat ? ' katana' : '')); n += i; }
+    for (let i = 0; i < 600; i++) e.pas(i % 30 ? D : D | A, () => {}); assert.equal(e.l, 6);
+  }
 });

@@ -18,6 +18,7 @@
       <button data-a="duo">À deux, même écran</button>
       <button data-a="soiree">Soirée tournoi</button>
       <button data-a="online">En ligne</button>
+      <button data-a="ecole">Entraînement</button>
       <div class="row"><button data-a="palmares" class="low">Palmarès</button><button data-a="help" class="low">Commandes</button></div>
     </nav>
     <button data-c="theme" id="theme" class="txt"></button>
@@ -28,11 +29,11 @@
     <h2>Quel adversaire ?</h2>
     <nav><button data-lv="facile">Facile <small>hésite et annonce ses coups</small></button><button data-lv="normal" data-focus>Normal <small>pare et lance un peu</small></button><button data-lv="difficile">Difficile <small>retient tes habitudes, feinte</small></button><button data-lv="maitre">Maître <small>punit chaque erreur</small></button><button data-a="ascension">L’Ascension <small>de Facile à Maître</small></button></nav>
     <p>L’Ascension : des rivaux toujours plus forts, une défaite et tout est à refaire.</p>
-    <nav><button data-c="p1" data-t="Toi : " class="low"></button><button data-c="carte" class="low"></button><button data-a="back" class="low">Retour</button></nav>
+    <nav><button data-c="p1" data-t="Toi : " class="low"></button><button data-c="carte" class="low"></button><button data-c="variante" class="low"></button><button data-a="back" class="low">Retour</button></nav>
   </section>
   <section class="panel" id="duel" hidden>
     <h2>Duel</h2>
-    <nav><button data-a="versus" data-focus>En garde !</button><button data-c="p1" data-t="Gauche : " class="low"></button><button data-c="p2" data-t="Droite : " class="low"></button><button data-c="carte" class="low"></button><button data-c="manches" class="low"></button><button data-c="theme" class="low"></button><button data-a="back" class="low">Retour</button></nav>
+    <nav><button data-a="versus" data-focus>En garde !</button><button data-c="p1" data-t="Gauche : " class="low"></button><button data-c="p2" data-t="Droite : " class="low"></button><button data-c="carte" class="low"></button><button data-c="manches" class="low"></button><button data-c="variante" class="low"></button><button data-c="theme" class="low"></button><button data-a="back" class="low">Retour</button></nav>
   </section>
   <section class="panel large" id="soiree" hidden>
     <h2>Soirée tournoi</h2>
@@ -40,6 +41,7 @@
     <div id="joueurs"></div>
     <div class="row"><button data-a="plus" id="plus" class="low">Ajouter un joueur</button><button data-c="genre" class="low"></button></div>
     <div class="row"><button data-c="carte" class="low"></button><button data-c="manches" class="low"></button></div>
+    <div class="row"><button data-c="variante" class="low"></button></div>
     <p id="soirmsg" role="status"></p>
     <nav><button data-a="lance" id="lance">Tirer au sort et commencer</button><button data-a="reprise" id="reprise" hidden>Reprendre le tournoi en cours</button><button data-a="back" class="low">Retour</button></nav>
   </section>
@@ -58,7 +60,7 @@
     <output id="code"></output>
     <nav id="lobby"><button data-a="host" id="host">Créer un salon</button>
       <div class="row"><input id="codein" maxlength="5" placeholder="Code" aria-label="Code du salon" autocomplete="off" spellcheck="false"><button data-a="join" id="join">Rejoindre</button></div></nav>
-    <nav><button data-c="p1" data-t="Toi : " class="low"></button><button data-c="carte" class="low"></button><button data-a="back" class="low">Retour</button></nav>
+    <nav><button data-c="p1" data-t="Toi : " class="low"></button><button data-c="carte" class="low"></button><button data-c="variante" class="low"></button><button data-a="back" class="low">Retour</button></nav>
   </section>
   <section class="panel wide" id="aide" hidden>
     <h2>Commandes</h2>
@@ -79,7 +81,7 @@
       <li><b>Fente</b> : avant + attaque, plus long mais plus risqué. <b>Parade</b> : arrière + attaque, arrête tout coup de face à toute hauteur, puis riposte aussitôt.</li>
       <li><b>Feinte</b> : change de garde pendant l’armé du coup.</li>
       <li><b>Désarme</b> en changeant de garde pour rejoindre la hauteur de sa lame.</li>
-      <li><b>À l’arc</b>, maintiens attaque pour viser, relâche pour tirer. Il ne pare rien. <b>Contre une flèche</b> : mets ta garde à la hauteur de l’éclat, ou pare avec arrière + attaque.</li>
+      <li><b>À l’arc</b>, maintiens attaque pour viser, relâche pour tirer. Le tir te fait reculer d’un bond : pratique pour garder tes distances. Il ne pare rien. <b>Contre une flèche</b> : mets ta garde à la hauteur de l’éclat, ou pare avec arrière + attaque.</li>
       <li><b>Saute par-dessus l’autre</b> : avant + saut quand il est proche. À la réception tu lui tournes le dos un instant.</li>
       <li><b>Achève un adversaire au sol</b> : attaque près de lui. Chaque arme a sa mise à mort.</li>
       <li><b>Rebords</b> : tu t’accroches au bord d’un trou en tombant contre lui ; à une plateforme, seulement si tu tiens haut. Haut ou saut pour te hisser, bas pour lâcher.</li>
@@ -96,15 +98,19 @@
       <li><b>Ramasse une arme</b> : baisse-toi dessus quand tu as les mains vides.</li>
       <li><b>Lance ton arme</b> : maintiens haut, puis attaque. Haut maintenu monte la garde cran par cran, même depuis la garde basse, puis arme le bras. <b>En l’air</b>, haut + attaque la lance en piqué ; elle se pare en garde haute. L’arc aussi se lance : il ne tue pas, mais il sonne.</li>
       <li><b>Coup spécial</b> : la jauge monte quand tu pares, touches ou désarmes. Pleine, <b>attaque + saut</b> ensemble : chaque arme a le sien. Aucune garde ne l’arrête : saute par-dessus, ou renvoie-le avec une parade au bon moment. La pluie de flèches ne se saute pas : sors de la zone marquée au sol.</li>
+      <li><b>Variantes</b> (dans les réglages de la partie) : <b>tous au poignard</b> ; <b>un seul spécial chacun</b>, jauge pleine au départ et jamais regagnée ; <b>lancers uniquement</b>, où Attaque lance ton arme à la hauteur de ta garde, puis une autre arrive.</li>
       <li><b>Mains nues ou à l’arc</b>, l’attaque en l’air est un coup de pied qui renverse. Rappuie sur attaque pour achever.</li>
       <li>Qui touche prend l’avantage et court vers son but : <span data-n="0">Corvin</span> à droite, <span data-n="1">Isaure</span> à gauche.</li>
     </ul>
     <nav><button data-a="back" class="low">Retour</button></nav>
   </section>
-  <section class="panel" id="pause" hidden><h2>Pause</h2><nav><button data-a="resume">Reprendre</button><button data-a="mute" class="low">Son activé</button><button data-a="quit" class="low">Quitter</button></nav></section>
+  <section class="panel" id="pause" hidden><h2>Pause</h2><nav><button data-a="resume">Reprendre</button><button data-a="lecon" id="lecon2" class="low" hidden>Leçon suivante</button><button data-a="mute" class="low">Son activé</button><button data-a="quit" class="low">Quitter</button></nav></section>
   <section class="panel large" id="over" hidden><h2 id="who"></h2><p id="score"></p><table id="bilan"></table><nav><button data-a="again" id="again" data-focus>Revanche</button><button data-a="quit" class="low">Menu</button></nav></section>
   <div id="sonbloque" hidden>Son bloqué par le navigateur : clique une fois ici, ou appuie sur une touche du clavier.</div>
   <div id="lieu" hidden></div>
+  <div id="lecon" role="status" hidden><b></b><p></p><span></span></div>
+  <div id="film" hidden><b></b><small>Attaque ou saut pour passer</small></div>
+  <div id="liaison" hidden></div>
   <div id="veille" hidden>Ce navigateur ne permet pas de bloquer la mise en veille : règle-la dans ton système.</div>
   <div id="wait" hidden>En attente de l’adversaire…</div>
 </main>
@@ -112,6 +118,8 @@
 <script src="js/sim.js"></script>
 <script src="js/ai.js"></script>
 <script src="js/rollback.js"></script>
+<script src="js/film.js"></script>
+<script src="js/ecole.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/world.js"></script>
 <script src="js/fighters.js"></script>

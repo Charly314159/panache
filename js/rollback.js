@@ -5,9 +5,9 @@
   const S = typeof module !== 'undefined' ? require('./sim.js') : root.Sim;
   const DELAY = 2, MAX_BACK = 12;
   class Rollback {
-    constructor(me, send, ev, kat, map) {
+    constructor(me, send, ev, kat, map, v) {
       this.me = me; this.send = send; this.ev = ev || (() => {});
-      this.g = S.create(kat, map); this.f = 0;                 // f : prochaine image à simuler
+      this.g = S.create(kat, map, v); this.f = 0;                 // f : prochaine image à simuler
       this.mine = []; this.theirs = []; this.used = [];
       for (let i = 0; i < DELAY; i++) this.mine[i] = this.theirs[i] = 0;
       this.got = DELAY - 1;                            // dernière entrée distante reçue sans trou
@@ -21,6 +21,7 @@
       if (m.c) this.sums[m.c[0]] = m.c[1];
     }
     run(n) {
+      this.en = n;
       this.saves[n % 32] = { n, g: S.clone(this.g) };
       const t = this.theirs[n] !== undefined ? this.theirs[n] : this.theirs[this.got] & ~(S.A | S.J) | (this.theirs[this.got] & S.J);
       this.used[n] = t;
@@ -62,7 +63,7 @@
       if (n > this.checked) {
         const s = this.saves[n % 32];
         this.checked = n;
-        if (s && s.n === n) { this.last = [n, S.checksum(s.g)]; this.local = this.local || {}; this.local[n] = this.last[1]; }
+        if (s && s.n === n) { if (this.film) this.film.copie(n, s.g); this.last = [n, S.checksum(s.g)]; this.local = this.local || {}; this.local[n] = this.last[1]; }
       }
       for (const k in this.sums) if (this.local && this.local[k] !== undefined) { if (this.local[k] !== this.sums[k]) this.desync = true; delete this.sums[k]; delete this.local[k]; }
     }

@@ -7,6 +7,7 @@ Un jeu de duel à l'arme blanche, à deux : un coup suffit pour tuer. Passe ton 
 - Six armes, chacune avec ses forces : sabre, fleuret, katana, poignard, épée à deux mains, arc
 - Huit arènes, quatorze personnages, et un thème manga au katana : « Lune d'encre »
 - Contre l'ordinateur (quatre niveaux et l'Ascension), à deux sur le même écran, en ligne, ou en tournoi entre amis
+- Un entraînement en six leçons, trois variantes de règles pour les soirées, et la dernière mise à mort revue au ralenti
 - Clavier ou manette
 
 Le jeu contient du sang et des morts exagérées.
@@ -25,7 +26,7 @@ L'aide du jeu explique les gardes, les parades et les lancers. Pour jouer en lig
 
 ## Deux PC sur le même réseau
 
-Le jeu en ligne marche aussi entre deux PC de la même maison : il relie directement les deux navigateurs et, si la box ou le réseau l'empêche, passe par un relais public gratuit ([HiveMQ](https://www.hivemq.com/mqtt/public-mqtt-broker/)). Ce relais voit passer les touches jouées et les réglages de la partie.
+Le jeu en ligne marche aussi entre deux PC de la même maison : il relie directement les deux navigateurs et, si la box ou le réseau l'empêche, passe par deux relais publics gratuits à la fois ([HiveMQ](https://www.hivemq.com/mqtt/public-mqtt-broker/) et [EMQX](https://www.emqx.com/en/mqtt/public-mqtt5-broker)). Avec un bloqueur comme AdGuard, autorise `broker.hivemq.com` et `broker.emqx.io`. Ces relais voient passer les touches jouées et les réglages de la partie.
 
 Pour jouer sans Internet, ou avec le moins de délai possible, lance le petit serveur fourni (Python 3, rien à installer d'autre) sur **un seul** des deux PC :
 
