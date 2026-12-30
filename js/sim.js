@@ -6,6 +6,7 @@
   const L = 1, R = 2, U = 4, D = 8, A = 16, J = 32;           // bits d'entrée
   const VIEW_W = 1280, HALF = 640;
   const STANCE_H = [34, 64, 94];                               // hauteur de lame : basse, moyenne, haute
+  const VIF = 1.3, PETIT = 0.88;                                // Charly (f.q) : vitesse et taille
   const BODY_H = 112, CROUCH_H = 66;
   const RUN = 560, WALK = 330, GRAV = 2600, JUMP = 960;
 
@@ -59,10 +60,14 @@
   // Mode manga : le spécial du katana dépend de la garde. 0 basse « Marée d'encre », 1 moyenne « Nuit tranchée », 2 haute « Lune fendue »
   const KATA = [{ wu: 28, act: 4, end: 60 }, SPEC.katana, { wu: 24, act: 60, end: 112, vy: -900 }];
   const specOf = f => f.w === 'katana' ? KATA[f.kv] : SPEC[f.w];
+  // Lune fendue : le croissant dessiné et la zone qui tranche sont les mêmes. Il s'ouvre du haut vers le bas pendant la chute ; points arrondis pour que tous les navigateurs calculent pareil
+  const LUNE = { x: 6, y: -66, a0: -2.5, a: 3.3, r: 134, n: 22 }, CROISSANT = Array.from({ length: LUNE.n + 1 }, (_, i) => { const q = LUNE.a0 + LUNE.a * i / LUNE.n; return [60, 97, 134].map(r => [Math.round(LUNE.x + Math.cos(q) * r), Math.round(LUNE.y + Math.sin(q) * r)]); });
+  const ouvert = f => Math.max(0, Math.min(1, (f.vy + 60) / 520));
+  const croissant = (f, o) => { const u = ouvert(f), H = height(o); return CROISSANT.some((L, i) => i > 6 && i <= u * LUNE.n && L.some(([x, y]) => Math.abs(f.x + f.f * x - o.x) < 20 && f.y + y > o.y - H && f.y + y < o.y)); };
   const garde = (g, f) => g.kat && f.w === 'katana' ? f.crouch ? 0 : f.st : 1;
   // Bond : aussi loin que l'adversaire, mais jamais vers un trou ou contre un mur
   function bond(f, o) {
-    for (let d = Math.max(110, Math.min(430, Math.abs(o.x - f.x) - 50)); d > 0; d -= 20) {
+    for (let d = Math.max(20, Math.min(430, Math.abs(o.x - f.x) - 50)); d > 0; d -= 20) {
       let ok = [-34, 0, 34, 60].every(q => floorAt(f.x + f.f * (d + q)) !== null); for (let q = 0; ok && q <= d + 40; q += 20) { const h = floorAt(f.x + f.f * q); if (h !== null && h < f.y - 50) ok = false; }
       if (ok) return d;
     }
@@ -76,7 +81,8 @@
   function timing(f) {
     const w = f.w && f.w !== 'arc' ? coup(f) : FISTS, fente = f.k === 1;
     const el = f.el || 0, plus = f.w ? (fente ? 8 : 0) + 30 * el : 0;       // l'élan au départ du coup porte plus loin, mais on met plus de temps à s'arrêter
-    return { wu: f.k === 2 ? 1 : w.wu + (fente ? 2 : 0), act: w.act, rec: w.rec + (fente ? 3 : 0) + Math.round(7 * el), step: w.step * ((fente ? 1.15 : 1) + 0.55 * el), sweep: w.sweep, plus, reach: lungeReach(f) + plus };
+    const vite = (n, k) => f.q ? Math.max(2, Math.round(n * k)) : n;        // Charly arme et se replace plus vite que tout le monde
+    return { wu: f.k === 2 ? 1 : vite(w.wu, 0.8) + (fente ? 2 : 0), act: w.act, rec: vite(w.rec, 0.7) + (fente ? 3 : 0) + Math.round(7 * el), step: w.step * ((fente ? 1.15 : 1) + 0.55 * el), sweep: w.sweep, plus, reach: lungeReach(f) + plus };
   }
   const elan = f => Math.round(Math.max(0, Math.min(1, f.vx * f.f / RUN)) * 100) / 100;   // vitesse vers l'avant, de 0 (arrêt) à 1 (pleine course)
   const RAMASSE = 72, aPortee = (g, f, s) => !s.gone && !s.fly && s.t > 26 && s.w !== 'fleche' && Math.abs(f.x - s.x) < RAMASSE && Math.abs(f.y - s.y) < 70 && cloison(g, f.x, s.x) < 0;   // arme au sol à portée de main
@@ -190,7 +196,7 @@
   function mkFighter(i, x) {
     return { i, x, y: 0, vx: 0, vy: 0, f: i ? -1 : 1, st: 1, ground: true, crouch: false,
       s: 'free', t: 0, hit: false, w: ORDER[0], ammo: AMMO, next: 1, upT: 0, downT: 0, lev: 0, raised: false,
-      runT: 0, inv: 0, off: 0, cool: 0, coyote: 0, jbuf: 0, abuf: 0, k: 0, rip: 0, imp: 0, set: 0, vault: 0, over: false, dos: 0, lx: 0, ly: 0, ls: 0, nog: 0, blk: 0, bz: 1, sp: 0, kv: 1, kx: 0, dm: 0, fu: 0, jt: 99, jy: 0, kills: 0, prev: 0, el: 0 };
+      runT: 0, inv: 0, off: 0, cool: 0, coyote: 0, jbuf: 0, abuf: 0, k: 0, rip: 0, imp: 0, set: 0, vault: 0, over: false, dos: 0, lx: 0, ly: 0, ls: 0, nog: 0, blk: 0, bz: 1, sp: 0, kv: 1, kx: 0, dm: 0, fu: 0, jt: 99, jy: 0, kills: 0, prev: 0, el: 0, q: 0 };
   }
   // kat : mode manga, tout le monde au katana (dans l'état du jeu, donc identique des deux côtés en ligne)
   function create(kat, map = 0) {
@@ -203,7 +209,7 @@
   const idleReach = f => f.w && !isBow(f) ? 36 + WEAPONS[f.w].len : 30;
   const lungeReach = f => f.w && !isBow(f) ? 72 + WEAPONS[f.w].len + coup(f).ext : 74;
   const dessous = f => { const w = timing(f); return f.t > w.wu - 2 && f.t <= w.wu + w.act + 3; };   // glissade par-dessous : ramassé tant que le coup dure
-  const height = f => f.s === 'hang' ? 160 : f.s === 'down' || f.s === 'pin' || f.s === 'slide' || f.s === 'slash' ? 40 : f.s === 'attack' && f.w && f.st === 0 && dessous(f) ? 58 : f.s === 'attack' && f.w === 'fleuret' && f.st === 1 && f.t > 4 && f.t < 20 ? 84 : f.crouch ? CROUCH_H : BODY_H;
+  const height = f => f.s === 'hang' ? 160 : f.s === 'down' || f.s === 'pin' || f.s === 'slide' || f.s === 'slash' ? 40 : f.s === 'attack' && f.w && f.st === 0 && dessous(f) ? 58 : f.s === 'attack' && f.w === 'fleuret' && f.st === 1 && f.t > 4 && f.t < 20 ? 84 : f.crouch ? CROUCH_H : f.q ? Math.round(BODY_H * PETIT) : BODY_H;
   const bladeY = f => f.y - (f.crouch ? 34 : STANCE_H[f.st]);
   const dirOf = i => i ? -1 : 1;
   const court = f => f.s === 'free' && f.ground && !f.crouch && f.vx * f.f > 400;   // pleine course : lame rangée derrière soi, la garde ne protège plus et ne menace plus
@@ -300,11 +306,11 @@
         const menace = o.s === 'aim' || o.s === 'spec' || o.s === 'throw' || g.swords.some(s => s.fly && !s.spent && s.own !== f.i && (f.x - s.x) * s.vx > 0) || g.rains.some(r => r.own !== f.i) || g.waves.some(w => w.own !== f.i && (f.x - w.x) * w.d > 0);
         // Le meneur qui a passé l'adversaire et tient sa direction tourne les talons et court, au lieu de reculer face à lui
         f.fu = g.lead === f.i && dx && dx === dirOf(f.i) && (o.x - f.x) * dx < -40 && !f.crouch ? f.fu + 1 : 0; const file = f.fu > 9;
-        if (file) f.f = dx; else if (f.dos) f.f = f.x >= o.x ? 1 : -1;                    // réception : dos à l'adversaire
+        if (file || dx && Math.abs(o.x - f.x) > 200 && contre(g, f, dx)) f.f = dx; else if (f.dos) f.f = f.x >= o.x ? 1 : -1;                    // réception : dos à l'adversaire
         else if ((near || menace && o.s !== 'dead') && Math.abs(f.vx) < 430) f.f = o.x >= f.x ? 1 : -1; else if (dx) f.f = dx;
         f.runT = dx && dx === f.f && !f.crouch ? f.runT + 1 : 0;
-        const run = f.runT > (near && !file ? 20 : 14), max = f.crouch ? 130 : (run ? RUN : near && f.w && !file ? 250 : WALK) * (f.w ? WEAPONS[f.w].run : 1.08);
-        f.vx = approach(f.vx, dx * max, (dx ? 48 : 58) * (surface(f.x) === 1 ? 0.25 : 1));
+        const run = f.runT > (f.q ? 6 : near && !file ? 20 : 14), max = f.crouch ? 130 : (run ? RUN : near && f.w && !file ? 250 : WALK) * (f.q ? VIF * Math.max(1, f.w ? WEAPONS[f.w].run : 1.08) : f.w ? WEAPONS[f.w].run : 1.08);   // aucune arme ne ralentit Charly
+        f.vx = approach(f.vx, dx * max, (f.q ? 78 : dx ? 48 : 58) * (surface(f.x) === 1 ? 0.25 : 1));
       } else {
         f.crouch = false; f.raised = false; f.runT = dx ? f.runT : 0;
         f.vx = approach(f.vx, dx * Math.max(WALK, Math.abs(f.vx)), 26);
@@ -342,8 +348,7 @@
         if (f.t === P.wu + 1) { f.kx = bond(f, o) * GRAV / (2 * -P.vy); f.vy = P.vy; f.ground = false; ev('lune', { i: f.i }); }
         else if (f.ground) { f.t = P.wu + P.act; ev('slam', { i: f.i }); }
         if (!f.ground) f.vx = f.f * f.kx;
-        const d = (o.x - f.x) * f.f, h = o.y - f.y;
-        if (!f.ground && f.vy > 0 && !f.hit && !o.inv && o.s !== 'dead' && o.s !== 'doom' && d > 18 && d < 138 && h > -90 && h < 175) {
+        if (!f.ground && f.vy > 0 && !f.hit && !o.inv && o.s !== 'dead' && o.s !== 'doom' && croissant(f, o) && cloison(g, f.x, o.x) < 0) {
           f.hit = true;
           if (o.s === 'parade' && o.t <= PARADE && o.f === -f.f) { ev('parade', { i: o.i, p: parfait(o), x: o.x, y: o.y }); ev('clang', at(f, o)); free(o); gain(o, 30); kill(g, f, o, 'spec', ev, 'katana'); return; }
           kill(g, o, f, 'spec', ev, 'croissant');
@@ -354,7 +359,7 @@
         const x0 = f.x; rush(f, P.pas);
         if (f.t === P.wu + 1) ev('dash', { i: f.i });
         const lo = Math.min(x0, f.x) - 24, hi = Math.max(x0, f.x) + 24;
-        if (!f.hit && !o.inv && o.s !== 'dead' && o.s !== 'doom' && o.x > lo && o.x < hi && Math.abs(o.y - f.y) < 60) {
+        if (!f.hit && !o.inv && o.s !== 'dead' && o.s !== 'doom' && o.x > lo && o.x < hi && o.y > f.y - 46 && o.y - height(o) < f.y - 46) {   // la lame passe à 46 du sol
           f.hit = true;
           if (o.s === 'parade' && o.t <= PARADE && o.f === -f.f) { ev('parade', { i: o.i, p: parfait(o), x: o.x, y: o.y }); ev('clang', at(f, o)); free(o); gain(o, 30); kill(g, f, o, 'spec', ev, 'katana'); return; }
           o.s = 'doom'; o.t = 0; o.dm = DOOM; o.vx = o.vy = 0; o.crouch = o.raised = false; ev('doom', { i: o.i });
@@ -363,7 +368,7 @@
       if (f.w === 'fleuret' && f.t > P.wu && f.t <= P.wu + P.act) {
         const d = (o.x - f.x) * f.f, k = f.t - P.wu; if (!(d > 0 && d < 104)) rush(f, 6);
         if (k % 4 === 1) ev('estoc', { i: f.i });
-        if (!f.hit && !o.inv && o.s !== 'dead' && o.s !== 'doom' && d > -10 && d < 158 && Math.abs(o.y - f.y) < 60) {
+        if (!f.hit && !o.inv && o.s !== 'dead' && o.s !== 'doom' && d > -10 && d < 158 && Math.abs(o.y - f.y) < 60 && cloison(g, f.x, o.x) < 0) {
           f.hit = true;
           if (o.s === 'parade' && o.t <= PARADE && o.f === -f.f) { ev('parade', { i: o.i, p: parfait(o), x: o.x, y: o.y }); ev('clang', at(f, o)); free(o); gain(o, 30); kill(g, f, o, 'spec', ev, 'fleuret'); return; }
           o.s = 'doom'; o.t = 0; o.dm = Math.max(16, P.act - k); o.vx = o.vy = 0; o.crouch = o.raised = false;
@@ -373,7 +378,7 @@
       if (f.w === 'sabre' && f.t > P.wu && f.t <= P.wu + P.act) {   // toupie : bras, jambe, puis tête
         const d = (o.x - f.x) * f.f, k = f.t - P.wu; if (!f.hit || o.s !== 'doom') rush(f, 6);
         if (k % 9 === 1) ev('swing', { i: f.i, w: 'sabre' });
-        if (!f.hit && !o.inv && o.s !== 'dead' && o.s !== 'doom' && d > -70 && d < 104 && Math.abs(o.y - f.y) < 60) {
+        if (!f.hit && !o.inv && o.s !== 'dead' && o.s !== 'doom' && d > -70 && d < 104 && Math.abs(o.y - f.y) < 60 && cloison(g, f.x, o.x) < 0) {
           f.hit = true;
           if (o.s === 'parade' && o.t <= PARADE && o.f === -f.f) { ev('parade', { i: o.i, p: parfait(o), x: o.x, y: o.y }); ev('clang', at(f, o)); free(o); gain(o, 30); kill(g, f, o, 'spec', ev, 'sabre'); return; }
           o.s = 'doom'; o.t = 0; o.dm = 32; o.vx = o.vy = 0; o.crouch = o.raised = false; f.t = Math.min(f.t, P.wu + 14);
@@ -417,10 +422,11 @@
     } else if (f.s === 'parade') {
       f.vx = approach(f.vx, 0, 40); if (f.t > PARADE_END) free(f);
     } else if (f.s === 'aim') {                                // arc : maintenir pour viser, relâcher pour tirer
-      f.vx = approach(f.vx, dx * 110, 50); if (o.s !== 'dead') f.f = o.x >= f.x ? 1 : -1;
+      f.vx = approach(f.vx, dx * 110, 50); if (dx && contre(g, f, dx)) f.f = dx; else if (o.s !== 'dead') f.f = o.x >= f.x ? 1 : -1;
       if (press & U) f.st = Math.min(2, f.st + 1); if (press & D) f.st = Math.max(0, f.st - 1);
       if (f.jbuf || !f.ground) free(f);
       else if (f.t >= WEAPONS.arc.draw && !(inp & A)) {
+        const pi = cloison(g, f.x, f.x + f.f * 80); if (pi >= 0) defonce(g, pi, f.f, ev);   // à bout portant, la flèche fait sauter la porte
         g.swords.push({ id: g.sid++, x: f.x + f.f * 34, y: bladeY(f), vx: f.f * ARROW, vy: 0, w: 'fleche', own: f.i, fly: true, rest: false, t: 0 });
         ev('shoot', { i: f.i }); f.s = 'stun'; f.t = 0; f.vx = -f.f * 90; if (--f.ammo <= 0) { f.w = null; ev('empty', { i: f.i }); } trim(g);
       }
@@ -468,6 +474,7 @@
     g.rains = g.rains.filter(r => !r.gone);
   }
   // Portes : on les pousse au pas, on les défonce en courant ou d'un coup d'arme. Elles arrêtent lames et projectiles.
+  const contre = (g, f, d) => f.ground && cloison(g, f.x, f.x + d * 60) >= 0;   // porte fermée juste devant
   const cloison = (g, x0, x1) => DOORS.findIndex((D, i) => g.doors[i] < OUVRE && (x0 - D) * (x1 - D) < 0);
   function defonce(g, i, dir, ev) {
     g.doors[i] = OUVRE; ev('porte', { n: i, x: DOORS[i], y: floorAt(DOORS[i]), dir, fort: 1 });
@@ -479,7 +486,7 @@
       const D = DOORS[i];
       if (g.doors[i] >= OUVRE && g.p.every(f => Math.abs(f.x - D) > 950)) g.doors[i] = 0;   // hors de vue, elle se referme
       const ouverte = g.doors[i] >= OUVRE;
-      let force = 0, pousse = 0;
+      let force = 0;
       for (const f of g.p) {
         const x0 = px[f.i], side = x0 < D ? -1 : 1; if (Math.abs(f.x - x0) > 95 || Math.abs(f.x - D) > 260 && Math.abs(x0 - D) > 260) continue;   // réapparition
         if (f.y < floorAt(D) - LINTEAU) { if ((f.x - D) * side < 16) { f.x = D + side * 16; if (f.vx * side < 0) f.vx = 0; } continue; }   // au-dessus de l'ouverture, c'est un mur
@@ -487,12 +494,11 @@
         const d = (D - f.x) * f.f, w = f.s === 'attack' ? timing(f) : null;
         if (w && f.t > w.wu && f.t <= w.wu + w.act && d > 0 && d < w.reach || f.s === 'slash' && d > 0 && d < 70) { force = -side; f.hit = true; }   // la porte encaisse le coup
         if ((f.x - D) * side >= 16) continue;
-        if (f.s !== 'dead' && (Math.abs(f.vx) > 420 || ['spec', 'dive', 'air', 'slide', 'slash'].includes(f.s))) force = -side;
-        else { f.x = D + side * 16; if (f.vx * side < 0) { if (f.s === 'free') pousse = 1; f.vx = 0; } }
+        if (f.s !== 'dead' && ['spec', 'dive', 'air', 'slash'].includes(f.s)) force = -side;   // seul un coup l'ouvre : courir, glisser ou pousser ne suffit pas
+        else { f.x = D + side * 16; if (f.vx * side < 0) { if (Math.abs(f.vx) > 200 && f.s !== 'dead') { ev('toc', { x: D, y: f.y - 70 }); if (f.s === 'free' || f.s === 'slide') ev('bute', { i: f.i, x: D, y: f.y - 70 }); } f.vx = 0; } }
       }
       if (ouverte) continue;
       if (force) defonce(g, i, force, ev);
-      else if (pousse && ++g.doors[i] >= OUVRE) ev('porte', { n: i, x: D, y: floorAt(D), fort: 0 });
     }
   }
   function waves(g, ev) {
@@ -502,9 +508,9 @@
       const pi = cloison(g, w.x, x); if (pi >= 0) defonce(g, pi, w.d, ev);
       w.x = x; w.y = Math.abs(y - w.y) <= 50 ? y : w.y;
       const o = g.p[1 - w.own];
-      if (o.s === 'dead' || o.s === 'doom' || o.inv || Math.abs(o.x - w.x) > 42 || o.y < w.y - 34 || o.y > w.y + 34) continue;
+      if (w.hit || o.s === 'dead' || o.s === 'doom' || o.inv || Math.abs(o.x - w.x) > 42 || o.y < w.y - 34 || o.y > w.y + 34) continue;
       if (o.s === 'parade' && o.t <= PARADE && o.f === -w.d) { w.d = -w.d; w.own = o.i; w.t = 0; gain(o, 30); block(o, 0); g.stop = 6; ev('parade', { i: o.i, p: parfait(o), x: o.x, y: o.y }); ev('clang', { x: o.x + o.f * 40, y: o.y - 30 }); continue; }
-      w.gone = true; kill(g, o, g.p[w.own], 'spec', ev, w.encre ? 'encre' : 'deuxmains');
+      w.hit = 1; kill(g, o, g.p[w.own], 'spec', ev, w.encre ? 'encre' : 'deuxmains');
     }
     g.waves = g.waves.filter(w => !w.gone);
   }
@@ -781,6 +787,6 @@
   const Sim = { ARENES, charge, piege, danger, LAME, MARTEAU, OUVRE, cache, surface, NOIR,
     get carte() { return carte; }, get ZONES() { return ZONES; }, get DOORS() { return DOORS; }, get PIEGES() { return PIEGES; }, get LEDGES() { return LEDGES; }, get FLOORS() { return FLOORS; }, get PLATS() { return PLATS; }, get GOAL() { return GOAL; }, get GATE() { return GATE; }, get WORLD_END() { return WORLD_END; },
     cloison, KATA, ENCRE, specOf, garde, RAIN, rainX, SPEC, DOOM, WAVE, AIR, SLASH, zone, guards, THROW, HANG, CLIMB, EXEC, DT, L, R, U, D, A, J, VIEW_W, HALF, STANCE_H, WEAPONS, ORDER, RUN,
-    COUPS, coup, elan, court, create, step, clone, checksum, floorAt, timing, PARADE, idleReach, lungeReach, bladeY, height, dirOf, guarding };
+    VIF, PETIT, LUNE, ouvert, contre, COUPS, coup, elan, court, create, step, clone, checksum, floorAt, timing, PARADE, idleReach, lungeReach, bladeY, height, dirOf, guarding };
   if (typeof module !== 'undefined') module.exports = Sim; else root.Sim = Sim;
 })(typeof window !== 'undefined' ? window : globalThis);

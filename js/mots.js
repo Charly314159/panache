@@ -16,6 +16,11 @@
     finish: ['Il ne bougeait déjà plus', 'Par pure politesse', 'Service après-vente', 'Juste pour être sûr', 'C’était nécessaire ?', 'Travail soigné', 'La famille appréciera'],
     encore: ['Encore ? Vraiment ?', 'Même mort, même talent', 'Une méthode, sans doute', 'On prend un abonnement ?', 'Apprendre, c’est pour les autres', 'Au moins, c’est constant'],
     pique: ['Aïe', 'Ça pique, hein', 'Mauvaise idée', 'Recule, génie', 'C’est une épée, oui'],
+    porte: ['Fermé. Frappe !', 'Une porte, ça se cogne', 'Toc toc ? Avec la lame !', 'Frappe avant d’entrer'],
+    // Charly : dans l'attente, quand il tue, quand il meurt
+    nerfs: ['C’est une dinguerie !', 'My dream!', 'C’est une dinguerie !', 'My dream!', 'Oh la dinguerie', 'Allez allez allez !', 'On y va ? On y va ?', 'J’ai pas que ça à faire', 'Café. Maintenant.', 'Je suis très calme.', 'Bon. Alors ? ALORS ?', 'Touche pas à ma banane'],
+    nerfsT: ['C’est une dinguerie !', 'My dream!', 'Dinguerie totale !', 'Trop lent !', 'Next!', 'J’ai déjà fini, moi', 'Même pas transpiré'],
+    nerfsM: ['Not my dream…', 'Dinguerie, mais pas la bonne', 'Pas la banane !', 'Mes baskets !', 'J’étais pas prêt', 'On la refait !'],
     pare: ['Paré !', 'Non.', 'Bien tenté', 'Refusé', 'Raté, suivant'], parfait: ['Parfait !', 'Insolent !', 'Sans regarder', 'Presque vexant'],
     pousse: ['Déséquilibré !', 'Les bras en mousse', 'Mange tes légumes', 'Musculation conseillée'],
     premier: ['Premier sang', 'Ça commence fort', 'Déjà ?', 'Même pas eu le temps'],

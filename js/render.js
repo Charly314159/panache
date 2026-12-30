@@ -38,7 +38,9 @@
       if (n === 'dash') { this.cuts.push({ i: d.i, x0: p.x - p.f * 60, x1: p.x, y: p.y - 52, t: 0 }); this.shake = 12; }
       if (n === 'porte' && d.fort) { this.casse[d.n] = 1; this.shake = Math.max(this.shake, 11); this.star(d.x, d.y - 90, 1.2); for (let k = 0; k < 11; k++) this.bois.push({ x: d.x, y: d.y - 20 - k * 17, g: d.y - 5, vx: d.dir * (120 + Math.random() * 420), vy: -120 - Math.random() * 330, r: Math.random() * 3, vr: 14 - Math.random() * 28, w: 18 + Math.random() * 40, t: 0 }); }
       if (n === 'masse') { const v = Math.max(0, 1 - Math.abs(d.x - g.cam) / 900); this.shake = Math.max(this.shake, 9 * v); for (let k = 0; k < 10; k++) this.sp.push({ k: 'd', x: d.x + (k - 4.5) * 13, y: d.y - 3, vx: (k - 4.5) * 46, vy: -30 - Math.random() * 70, t: 0, l: 0.5 }); }
-      if (n === 'kill') { World.clameur = 1; this.compte(d, g); }
+      if (n === 'kill') { World.clameur = 1; this.compte(d, g);
+        if (!this.demo) for (const f of g.p) if (SKIN[f.i].vif && (this.nf = this.nf || [2, 3]) && Math.random() < 0.6) { const mort = f.i === d.i; if (mort && d.how === 'trou') continue; this.nf[f.i] = 5; this.say(f.x, f.y - 215, Mots.dit(mort ? 'nerfsM' : 'nerfsT')); break; } }
+      if (n === 'bute' && this.t - (this.tb || -9) > 2.5) { this.tb = this.t; this.say(d.x, d.y - 70, Mots.dit('porte')); }
       if (n === 'toc') this.star(d.x, d.y, 0.4);
       if (n === 'lune') { this.moons.push({ i: d.i, f: p.f, x: p.x, y: p.y, t: 0, u: 0 }); this.shake = 8; for (let k = 0; k < 14; k++) this.sp.push({ k: 'd', x: p.x + (k - 7) * 5, y: p.y - 3, vx: (k - 6.5) * 34, vy: -30 - Math.random() * 80, t: 0, l: 0.5 }); }
       if (n === 'doom') this.star(p.x, p.y - 58, 1);
@@ -163,9 +165,11 @@
         const y = f.y - 142, a = f.dos / 32; c.lineWidth = 6; c.strokeStyle = INK; c.beginPath(); c.arc(f.x, y, 9, 0, 6.3); c.stroke(); c.lineWidth = 3; c.strokeStyle = '#e0202c'; c.beginPath(); c.arc(f.x, y, 9, -1.57, -1.57 + 6.28 * a); c.stroke(); }
       const order = g.lead === 0 ? [1, 0] : [0, 1];
       for (const i of order) { const f = g.p[i], pu = this.pup[i], ad = g.p[1 - i]; pu.update(f, dt, t); if (pu.skid && dt > 0.001 && Math.random() < 0.8) this.sp.push({ k: 'd', x: f.x + Math.sign(f.vx) * 34, y: f.y - 3, vx: f.vx * 0.35 * Math.random(), vy: -30 - Math.random() * 90, t: 0, l: 0.45 }); { const st = Math.floor(pu.ph / Math.PI); if (st !== pu.st0 && f.ground && f.s === 'free' && Math.abs(f.vx) > 90 && !this.demo) Sound.play('pas', { v: Math.abs(f.vx) }); pu.st0 = st; } this.slash(c, f, i, dt); const W = Sim.SPEC.poignard.wu; if (!(f.s === 'spec' && f.w === 'poignard' && f.t > W - 5 && f.t <= W + 1)) pu.draw(c, f, dt, t, k); if (f.s === 'spec' && f.w === 'sabre') this.toupie(c, f, i); }
+      // Charly parle tout seul, par écrit
+      if (!this.demo && g.phase === 'fight') for (const f of g.p) if (SKIN[f.i].vif && f.s === 'free' && f.ground && !g.lu) { const N = this.nf = this.nf || [2, 3]; if ((N[f.i] -= dt) < 0) { N[f.i] = 5 + Math.random() * 6; this.say(f.x, f.y - 128, Mots.dit('nerfs')); } }
       for (const m of this.moons) {                              // lune fendue : le croissant se dessine pendant la descente, puis s'efface
-        const f = g.p[m.i], vole = !m.fin && f.s === 'spec' && f.kv === 2 && !f.ground; if (vole) { m.x = f.x; m.y = f.y; m.u = Math.max(m.u, Math.min(1, (f.vy + 60) / 520)); } else { m.fin = true; m.t += dt; } const a = Math.max(0, 1 - m.t / 0.4), u = m.u; if (u <= 0 || !a) continue;
-        c.save(); c.translate(m.x + m.f * 6, m.y - 66); c.scale(m.f, 1); c.globalAlpha = a; const a0 = -2.5, a1 = a0 + 3.3 * u;
+        const f = g.p[m.i], vole = !m.fin && f.s === 'spec' && f.kv === 2 && !f.ground; if (vole) { m.x = f.x; m.y = f.y; m.u = Math.max(m.u, Sim.ouvert(f)); } else { m.fin = true; m.t += dt; } const a = Math.max(0, 1 - m.t / 0.4), u = m.u; if (u <= 0 || !a) continue;
+        c.save(); const Z = Sim.LUNE; c.translate(m.x + m.f * Z.x, m.y + Z.y); c.scale(m.f, 1); c.globalAlpha = a; const a0 = Z.a0, a1 = a0 + Z.a * u;
         for (const [r, w, col] of [[134, 50, INK], [130, 42, SKIN[m.i].plume], [126, 30, '#fff8e2']]) { c.fillStyle = col; c.beginPath(); for (let n = 0; n <= 24; n++) { const q = a0 + (a1 - a0) * n / 24; c.lineTo(Math.cos(q) * r, Math.sin(q) * r); } for (let n = 24; n >= 0; n--) { const q = a0 + (a1 - a0) * n / 24, z = r - w * Math.sin(Math.PI * n / 24); c.lineTo(Math.cos(q) * z, Math.sin(q) * z); } c.fill(); }
         c.restore();
       } this.moons = this.moons.filter(m => m.t < 0.4);
@@ -186,6 +190,9 @@
       if (this.flash > 0) {
         this.flash -= dt; c.fillStyle = World.theme ? '#f4ecd8' : '#f2ebdd'; c.fillRect(g.cam - 760, -1500, 1520, 2600); const q = this.fx; c.fillStyle = INK;
         for (let n = 0; n < 34; n++) { const a = n * 0.1848 + rnd(n + (t * 30 | 0)) * 0.12, r0 = 120 + rnd(n * 3) * 130, w = 0.012 + rnd(n * 7) * 0.03; c.beginPath(); c.moveTo(q.x + Math.cos(a) * r0, q.y + Math.sin(a) * r0); c.lineTo(q.x + Math.cos(a - w) * 1500, q.y + Math.sin(a - w) * 1500); c.lineTo(q.x + Math.cos(a + w) * 1500, q.y + Math.sin(a + w) * 1500); c.fill(); }
+        // En ombre chinoise aussi, on voit ce qui a tranché
+        for (const m of this.moons) if (m.u > 0) { const Z = Sim.LUNE; c.save(); c.translate(m.x + m.f * Z.x, m.y + Z.y); c.scale(m.f, 1); c.beginPath(); for (let n = 0; n <= 48; n++) { const v = n <= 24 ? n / 24 : (48 - n) / 24, r = n <= 24 ? Z.r : Z.r - 46 * Math.sin(Math.PI * v), a = Z.a0 + Z.a * m.u * v; c.lineTo(Math.cos(a) * r, Math.sin(a) * r); } c.fill(); c.restore(); }
+        for (const w of g.waves) { c.beginPath(); c.moveTo(w.x - w.d * 170, w.y + 4); c.quadraticCurveTo(w.x - w.d * 50, w.y - 12, w.x - w.d * 8, w.y - 92); c.quadraticCurveTo(w.x + w.d * 40, w.y - 70, w.x + w.d * 34, w.y + 4); c.fill(); }
         for (const f of g.p) { const pu = this.pup[f.i], z = pu.sil.getContext('2d', Puppet.opt); z.setTransform(1, 0, 0, 1, 0, 0); z.globalCompositeOperation = 'source-in'; z.fillStyle = INK; z.fillRect(0, 0, pu.sil.width, pu.sil.height); c.drawImage(pu.sil, f.x - Puppet.CX, f.y - Puppet.CY, Puppet.SZ, Puppet.SZ); }
       }
       c.setTransform(k, 0, 0, k, 0, 0); World.front(c, g.cam, P, t, 0); if (World.theme) World.LN.air(c, g.cam, t); this.hud(c, g, t, dt);

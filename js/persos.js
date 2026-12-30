@@ -1,4 +1,4 @@
-/* Les duellistes : six par thème. Ils changent l'allure, jamais la force. */
+/* Les duellistes : sept par thème. Ils changent l'allure, jamais la force... sauf Charly (vif), plus petit et plus rapide, tant pis pour l'équilibre. */
 (function () {
   'use strict';
   const { el } = World, INK = '#0d0a10';
@@ -13,7 +13,8 @@
       { id: 'ambroise', titre: 'le Docteur', tete: 'bec', sombre: 1, traine: 1.35, nom: 'Ambroise', skin: '#d8cdb4', coat: '#2c3a34', coat2: '#1c2722', trim: '#7fbf6a', leg: '#1f2624', leg2: '#141a18', boot: '#0f1311', hair: '#12100f', glove: '#6b5a3c', rim: '#cfeac0', ...col('#6fae58', '#44763a', '#a6db8c') },
       { id: 'roxane', titre: 'la Tempête', tete: 'beret', queue: 1, nom: 'Roxane', skin: '#e6b795', coat: '#8e1f2f', coat2: '#5e1322', trim: '#f0c25a', leg: '#3a2b33', leg2: '#271c23', boot: '#1c1418', hair: '#c4521f', glove: '#f0e4d0', rim: '#ffd0c0', ...col('#e0394a', '#94202f', '#ff7f86') },
       { id: 'gontran', titre: 'l’Enclume', tete: 'heaume', epaules: 1, nom: 'Gontran', skin: '#c9a184', coat: '#8b93a0', coat2: '#5b626e', trim: '#efeee6', leg: '#5d6472', leg2: '#414753', boot: '#2f343e', hair: '#3a3f49', glove: '#6e7683', rim: '#ffffff', ...col('#e8e4da', '#9d998f', '#ffffff') },
-      { id: 'fauvel', titre: 'le Fou', tete: 'grelots', nom: 'Fauvel', grelots: 1, skin: '#f0dcc8', coat: '#7a2f8e', coat2: '#e0b13a', trim: '#f4d568', leg: '#e0b13a', leg2: '#5a2169', boot: '#3b1646', hair: '#5a2169', glove: '#f6efe0', rim: '#f6c8ff', ...col('#c94fd6', '#81308c', '#ef9df6') }
+      { id: 'fauvel', titre: 'le Fou', tete: 'grelots', nom: 'Fauvel', grelots: 1, skin: '#f0dcc8', coat: '#7a2f8e', coat2: '#e0b13a', trim: '#f4d568', leg: '#e0b13a', leg2: '#5a2169', boot: '#3b1646', hair: '#5a2169', glove: '#f6efe0', rim: '#f6c8ff', ...col('#c94fd6', '#81308c', '#ef9df6') },
+      { id: 'charly', titre: 'la Pile', tete: 'blond', survet: 1, vif: 1, nom: 'Charly', skin: '#f3cfb4', coat: '#858c98', coat2: '#666d79', trim: '#c9ced7', leg: '#7a818d', leg2: '#5e6570', boot: '#eceae4', hair: '#ecc65a', glove: '#f3cfb4', rim: '#d5dbe6', ...col('#7f93ad', '#5a6a80', '#a9bdd6') }
     ],
     lune: [
       { id: 'kaze', titre: 'le Vent', tete: 'paille', ...KAZE },
@@ -21,10 +22,22 @@
       { id: 'yoru', titre: 'le Démon', look: 'yoru', tete: 'cornes', sombre: 1, traine: 1.3, nom: 'Yoru', trail: '#ff3b46', skin: '#d9b59c', coat: '#26222c', coat2: '#17141b', trim: '#d3283a', leg: '#2a2530', leg2: '#1a171e', boot: '#121016', hair: '#0f0d13', glove: '#3a2a2e', rim: '#ff9aa0', ...col('#d3283a', '#821824', '#ff6b74') },
       { id: 'suzu', titre: 'la Clochette', look: 'suzu', tete: 'chignon', queue: 1, nom: 'Suzu', trail: '#7ff0b4', skin: '#f1cfb8', coat: '#dfe8d8', coat2: '#a9bda6', trim: '#3f9f74', leg: '#4b6a5c', leg2: '#354d43', boot: '#20302a', hair: '#231a22', glove: '#f3ead9', rim: '#ffffff', ...col('#3fa877', '#286b4c', '#8fe6bb') },
       { id: 'tetsu', titre: 'le Moine', look: 'tetsu', tete: 'moine', epaules: 2, nom: 'Tetsu', trail: '#ffd84a', skin: '#b98360', coat: '#a5602a', coat2: '#713f1b', trim: '#f0d27a', leg: '#4a3527', leg2: '#33241b', boot: '#211812', hair: '#2a1c16', glove: '#b98360', rim: '#ffe6b0', ...col('#f0c93a', '#9c7f1e', '#ffe680') },
-      { id: 'shiro', titre: 'l’Orage', look: 'shiro', tete: 'epis', nom: 'Shiro', trail: '#6fc4ff', skin: '#ecc8ae', coat: '#2c4674', coat2: '#1d2f52', trim: '#dfe9f5', leg: '#d9dfe8', leg2: '#a5afbe', boot: '#1b2132', hair: '#eef2f7', glove: '#dfe9f5', rim: '#cfe6ff', ...col('#4b9be0', '#2b629a', '#9ad2ff') }
+      { id: 'shiro', titre: 'l’Orage', look: 'shiro', tete: 'epis', nom: 'Shiro', trail: '#6fc4ff', skin: '#ecc8ae', coat: '#2c4674', coat2: '#1d2f52', trim: '#dfe9f5', leg: '#d9dfe8', leg2: '#a5afbe', boot: '#1b2132', hair: '#eef2f7', glove: '#dfe9f5', rim: '#cfe6ff', ...col('#4b9be0', '#2b629a', '#9ad2ff') },
+      { id: 'charly', titre: 'le Survolté', look: 'charly', trail: '#ffe45c', tete: 'pikachu', survet: 1, kigu: 1, vif: 1, nom: 'Charly', skin: '#f3cfb4', coat: '#f7d02c', coat2: '#d9a916', trim: '#f7d02c', leg: '#f7d02c', leg2: '#d9a916', boot: '#eceae4', hair: '#ecc65a', glove: '#f7d02c', rim: '#fff6c2', ...col('#f2b90f', '#b98a0c', '#ffe45c') }
     ]
   };
   const TETES = {
+    pikachu(c, s, dead) {                                       // capuche jaune à longues oreilles, joues rouges, le visage de Charly dedans
+      for (const [x, y, k] of [[-14, -33, s.coat2], [9, -37, s.coat]]) { const bx = x < 0 ? -7 : 2, ux = (x - bx) * 0.42, uy = (y + 12) * 0.42; poly(c, k, [bx - 4.6, -10, bx + ux * 1.25 - 5, -12 + uy * 1.2, x, y, bx + ux * 1.25 + 5, -12 + uy * 1.2, bx + 4.6, -10]); poly(c, '#17120c', [x, y, bx + (x - bx) * 0.62 - 3.8, -12 + (y + 12) * 0.6, bx + (x - bx) * 0.62 + 3.8, -12 + (y + 12) * 0.6]); }
+      c.fillStyle = s.coat; c.beginPath(); c.moveTo(8, -9); c.quadraticCurveTo(0, -18, -9, -11); c.quadraticCurveTo(-16, -2, -10, 11); c.lineTo(3, 13); c.quadraticCurveTo(-1, 8, 0, 2); c.quadraticCurveTo(0, -6, 9, -6.4); c.fill();
+      poly(c, s.hair, [1, -6, 9.4, -7.4, 8, -3.4, 5.6, -5, 4, -2.4, 2.4, -4.6]); c.fillStyle = '#e2402f'; el(c, 2.6, 5, 2.9, 2.7);
+      if (!dead) { c.fillStyle = '#fff'; el(c, 6.6, -0.6, 2.3, 2.6); c.fillStyle = INK; el(c, 7.4, -0.4, 1, 1.2); c.strokeStyle = INK; c.lineWidth = 1.1; c.lineCap = 'round'; c.beginPath(); c.moveTo(5.8, 5.6); c.quadraticCurveTo(7.4, 7, 8.4, 5); c.stroke(); return 1; }
+    },
+    blond(c, s, dead) {                                         // blond en pétard, oreille, œil écarquillé, bouche crispée
+      poly(c, s.hair, [9, -5, 13, -13, 6, -11, 7, -20, 1, -13, -3, -22, -6, -12, -13, -17, -11, -8, -18, -6, -11, -1, -13, 5, -7, 4, -5, -4]); poly(c, '#fff0a8', [5, -10, 6, -17, 1, -11, -3, -18, -4, -10]);
+      c.fillStyle = s.skin; el(c, -4.4, 0.6, 2.4, 3.2);
+      if (!dead) { c.fillStyle = '#fff'; el(c, 6, -0.8, 2.7, 2.9); c.fillStyle = INK; el(c, 7, -0.6, 0.9, 1); poly(c, '#fff', [4, 4.6, 8.2, 4, 7.8, 6.6, 4.2, 6.8]); c.strokeStyle = INK; c.lineWidth = 0.8; c.beginPath(); c.moveTo(5.4, 4.4); c.lineTo(5.5, 6.7); c.moveTo(6.8, 4.2); c.lineTo(6.9, 6.7); c.stroke(); poly(c, INK, [2.8, -5, 8.8, -2.9, 8.6, -4.2, 3.2, -6.2]); return 1; }
+    },
     bec(c, s) {                                                 // masque à long bec et chapeau plat
       poly(c, s.hair, [-10, -8, 4, -9, 4, 11, -9, 13]); poly(c, '#e4d9bd', [-2, -8, 8, -8, 12, -2, 33, 9, 11, 9, 4, 11, -3, 6]); poly(c, '#b9ab8a', [11, 4, 33, 9, 11, 9, 4, 11, -1, 7]);
       c.fillStyle = INK; el(c, 5.5, -2.2, 4, 4); c.fillStyle = s.plume; el(c, 6, -2.4, 2.3, 2.3); poly(c, s.hair, [-19, -8, 20, -8, 20, -11, -19, -11]); poly(c, s.hair, [-10, -10, -8, -23, 8, -23, 10, -10]); poly(c, s.trim, [-9.8, -11, -9.3, -14, 9.3, -14, 9.8, -11]);
@@ -42,6 +55,14 @@
   };
   // Détails du buste, dans le repère du torse
   function buste(c, s) {
+    if (s.survet) {                                             // col zippé, et la sacoche banane à la taille
+      if (s.kigu) {                                              // queue en éclair et rayures dans le dos
+        poly(c, INK, [-6, 0, -20, -8, -15, -13, -31, -22, -25, -28, -46, -47, -21, -40, -26, -32, -11, -23, -16, -16, -6, -9]); poly(c, '#7a4a1e', [-7, -2, -17, -8, -12.6, -13, -9, -10]); poly(c, s.coat, [-17, -8, -12, -13.4, -27.6, -22.4, -21.6, -28, -41, -44, -23.4, -38.6, -28, -31, -13.4, -22, -18, -15.6, -9, -10]);
+        for (const y of [-33, -24]) poly(c, '#7a4a1e', [-12, y, -4, y + 1, -4.6, y + 4.4, -12, y + 4]);
+      }
+      poly(c, s.coat2, [-7, -46, 8, -47, 9.4, -41, -6, -40]); poly(c, '#17181c', [-9.8, -8.4, 9.8, -8.4, 9.4, -4.6, -9.6, -4.6]);
+      c.save(); c.translate(8, -4); c.rotate(0.1); c.fillStyle = '#0c0d10'; c.beginPath(); c.ellipse(0, 0, 10.6, 6.8, 0, 0, 7); c.fill(); c.fillStyle = '#2a2d34'; c.beginPath(); c.ellipse(0.4, -0.6, 9, 5.2, 0, 0, 7); c.fill(); c.strokeStyle = '#c3c7ce'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(-6.4, -2.4); c.lineTo(6.6, -2.4); c.stroke(); c.fillStyle = '#e3e5e9'; c.fillRect(5.8, -3, 1.8, 3.8); c.restore();
+    }
     if (s.epaules === 1) { c.fillStyle = '#c3cad4'; el(c, 2, -38, 12, 7); c.fillStyle = '#7d8592'; c.fillRect(-9, -33, 20, 1.6); poly(c, '#a5adba', [-7, -30, 10, -30, 8, -9, -6, -9]); poly(c, '#c9d0da', [2, -30, 10, -30, 8, -9, 2, -9]); }
     if (s.epaules === 2) { c.strokeStyle = s.sash; c.lineCap = 'round'; c.setLineDash([0.1, 6.2]); c.lineWidth = 5.4; c.beginPath(); c.moveTo(-9, -39); c.quadraticCurveTo(4, -8, 11, -38); c.stroke(); c.setLineDash([]); }
     if (s.grelots) { for (let k = 0; k < 4; k++) poly(c, k % 2 ? s.coat : s.coat2, [-11 + k * 6.4, -44, -5 + k * 6.4, -44, -8 + k * 6.4, -33]); for (let k = 0; k < 4; k++) { c.fillStyle = '#ffe9a0'; el(c, -8 + k * 6.4, -32, 1.8, 1.8); } }

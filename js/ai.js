@@ -106,10 +106,10 @@
       if (o.dos > 0 && alive && f.s === 'free' && f.w && ad > 60 && rnd() < c.parry * 0.14) return f.w === 'arc' ? S.A : S.U | (f.prev & S.A ? 0 : S.A);   // il montre son dos
       // Coup spécial : le lancer de loin ; le parer ou le sauter quand il arrive
       if (f.sp >= 100 && S.SPEC[f.w] && f.s === 'free' && f.ground && alive && o.s !== 'down' && o.s !== 'doom' && Math.abs(o.y - f.y) < 40 && ad > (f.w === 'fleuret' || f.w === 'sabre' ? 130 : 190) && ad < (f.w === 'fleuret' || f.w === 'sabre' ? 330 : 480) && !(f.prev & (S.A | S.J)) && rnd() < c.aggr * c.ruse) return S.A | S.J;
-      const wave = g.waves.find(w => w.own !== this.i && (f.x - w.x) * w.d > 0 && Math.abs(f.x - w.x) < 190 && w.t > c.lag * 0.6);
+      const wave = g.waves.find(w => !w.hit && w.own !== this.i && (f.x - w.x) * w.d > 0 && Math.abs(f.x - w.x) < 190 && w.t > c.lag * 0.6);
       if (o.s !== 'spec') this.sv = 0; else if (!this.sv && (this.sv = 1)) this.dodge = rnd() < c.parry ? (rnd() < 0.5 && f.w && f.w !== 'arc' ? 1 : 2) : 0;
       if (this.dodge && f.s === 'free' && o.s === 'spec' && o.w === 'katana' && o.kv === 2) {   // lune fendue : courir dessous, ou parer la descente
-        const q = o.t - S.KATA[2].wu; if (this.dodge === 2 && q > 2 && q < 40) return to > 0 ? S.R : S.L; if (this.dodge === 1 && q >= 21 && q < 40 && ad < 190) { this.dodge = 0; return S.A | (to > 0 ? S.L : S.R); } }
+        const q = o.t - S.KATA[2].wu; if (this.dodge === 2 && q > 2 && q < 40) return to > 0 ? S.R : S.L; if (this.dodge === 1 && q >= 26 && q < 42 && ad < 190) { this.dodge = 0; return S.A | (to > 0 ? S.L : S.R); } }
       if (this.dodge && f.s === 'free' && (wave ? Math.abs(f.x - wave.x) < 150 : o.s === 'spec' && (o.w === 'katana' && o.kv === 1 && o.t >= S.SPEC.katana.wu - 3 && o.t < S.SPEC.katana.wu + 6 || o.w === 'fleuret' && o.t >= S.SPEC.fleuret.wu - 3 && ad < 190 || o.w === 'sabre' && o.t >= S.SPEC.sabre.wu - 3 && ad < 150 || o.w === 'poignard' && o.t >= S.SPEC.poignard.wu + 9 && ad < 90))) { const k = this.dodge; this.dodge = 0; return k === 1 ? S.A | (to > 0 ? S.L : S.R) : S.J; }
       const rain = g.rains.find(r => r.own !== this.i && Math.abs(f.x - r.x) < 190);   // sortir de l'ombre
       if (rain && rain.t === c.lag) this.out = rnd() < c.parry + 0.15;
@@ -174,6 +174,9 @@
       // Ne pas s'embrocher : si la lame d'en face barre la route, prendre sa ligne avant d'avancer
       if (go === to && alive && S.guarding(o) && o.f === -to && this.careful !== false && ad < S.idleReach(o) + (S.court(f) ? 130 : 70) && !(m & S.A) && (S.court(f) || Math.abs(S.bladeY(o) - S.bladeY(f)) > 16)) { go = ad < S.idleReach(o) + 22 ? -to : 0; if (f.w) this.want = o.st; }
       if (this.slide > 0) { this.slide--; m |= S.D; }
+      // Porte fermée : se tourner vers elle et frapper
+      if (go && f.ground && f.w === 'arc' && S.contre(g, f, go) && (f.s === 'aim' || f.s === 'free')) return (go > 0 ? S.R : S.L) | (f.s === 'free' && f.prev & S.A || f.t > 26 && f.s === 'aim' ? 0 : S.A);
+      if (go && f.ground && f.s === 'free' && S.contre(g, f, go)) return (go > 0 ? S.R : S.L) | (f.f !== go || f.prev & S.A || rnd() < 0.7 ? 0 : S.A);
       // Navigation : trous et marches
       if (go && (!alive || ad > 200)) this.cross = go;
       if (go && f.ground) {

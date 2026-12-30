@@ -32,7 +32,7 @@
     if (n === 'clang' && mode === 'duo') { Input.rumble(0, 60, 0.4); Input.rumble(1, 60, 0.4); }
   };
   const noms = i => (R.names && R.names[i]) || Art.SKIN[i].nom;
-  function habille(a, b) { Persos.pose(a, b); R.reset(); }
+  function habille(a, b) { Persos.pose(a, b); R.reset(); if (g && (mode === 'demo' || !g.frame)) for (const i of [0, 1]) g.p[i].q = Art.SKIN[i].vif ? 1 : 0; }
   function start(m, panneau) {
     if ((World.theme || '') !== pref) theme(pref, true);       // après une partie en ligne, on retrouve son propre thème
     const c = Persos.choix[World.theme || 'classique'];

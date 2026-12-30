@@ -143,13 +143,21 @@ const seuil = (A, B = {}) => { const g = ready(300, { w: 'sabre', y: 0, ...A }, 
 // --- Arènes, pièges, portes et tournoi ---
 const SO = require('../js/soiree.js');
 const pose = (c, x0, x1, a = {}, b = {}) => { const g = run(S.create(false, c), 80); Object.assign(g.p[0], { x: x0, y: S.floorAt(x0), w: 'sabre' }, a); Object.assign(g.p[1], { x: x1, y: S.floorAt(x1), w: 'sabre' }, b); g.cam = x0; return g; };
+T('lune fendue : ne tranche que là où le croissant est dessiné, de près comme de loin', () => {
+  for (const d of [70, 110, 150, 200, 280, 360, 440, 500]) {
+    const g = ready(d, { w: 'katana', sp: 100, st: 2 }, { w: 'katana', st: 1 }); g.kat = 1; let vu = null;
+    for (let i = 0; i < 120 && !vu; i++) S.step(g, i ? 0 : S.A | S.J, 0, (t, x) => { if (t === 'kill') vu = x; });
+    assert(vu, 'rate à ' + d); const f = g.p[0], o = g.p[1], a = S.LUNE.a0 + S.LUNE.a * S.ouvert(f), bas = f.y + S.LUNE.y + Math.sin(Math.min(a, 1.57)) * S.LUNE.r;
+    assert(bas > o.y - 125, d + ' : croissant trop haut, ' + bas); assert(Math.abs(o.x - f.x) < S.LUNE.r + 30);
+  }
+});
 T('portes : on n’entre jamais par-dessus, quelle que soit l’arène, la vitesse ou la hauteur du saut', () => {
   let essais = 0, entrees = 0;
   for (let c = 0; c < S.ARENES.length; c++) { S.charge(c); const portes = S.DOORS.slice();
     for (const D of portes) for (const side of [-1, 1]) for (let k = 0; k < 14; k++) for (const vite of [0, 1]) {
       const x = D + side * (60 + k * 22); S.charge(c); if (S.floorAt(x) === null) continue; const g = pose(c, x, x + side * 300, { vx: vite ? -side * 420 : 0, runT: vite ? 30 : 0 }, { s: 'dead', t: 0 }); if (S.floorAt(x + side * 300) === null) g.p[1].y = 0;
       const h = side > 0 ? S.L : S.R; let av = g.p[0].x; essais++;
-      for (let i = 0; i < 60; i++) { S.step(g, h | (i % 26 < 13 ? S.J : 0), 0); const f = g.p[0]; if ((av - D) * (f.x - D) < 0 && Math.abs(f.x - av) < 95) { entrees++; assert(f.y >= S.floorAt(D) - 98 - 25, `entré par le haut : ${S.ARENES[c].id} ${D} y=${f.y}`); assert(g.doors[portes.indexOf(D)] >= S.OUVRE, 'porte fermée traversée'); } av = f.x; }
+      for (let i = 0; i < 60; i++) { S.step(g, h | (i % 26 < 13 ? S.J : 0) | (i % 9 === k % 9 ? S.A : 0), 0); const f = g.p[0]; if ((av - D) * (f.x - D) < 0 && Math.abs(f.x - av) < 95) { entrees++; assert(f.y >= S.floorAt(D) - 98 - 25, `entré par le haut : ${S.ARENES[c].id} ${D} y=${f.y}`); assert(g.doors[portes.indexOf(D)] >= S.OUVRE, 'porte fermée traversée'); } av = f.x; }
     } }
   assert(essais > 300 && entrees > 50, essais + ' ' + entrees);
 });
@@ -172,9 +180,12 @@ T('tournoi : de 2 à 16 joueurs, un seul champion, personne n’est oublié', ()
     t = SO.roi(q, 1); c = 0; while ((p = SO.prochain(t))) { assert(p.a !== p.b && ++c <= n * 2 + 1); SO.resultat(t, Math.random() < 0.5 ? 0 : 1); } assert(t.v[t.champion] === 3 && new Set(t.file).size === n); }
 });
 S.charge(0);
-T('portes : on les pousse, on les défonce, elles protègent et se referment', () => {
-  let g = seuil({ x: 3120 }, { x: 3500 }); run(g, 5, S.R); assert(g.p[0].x <= 3134 && g.doors[P0] < S.OUVRE); run(g, 20, S.R); assert(g.doors[P0] >= S.OUVRE && g.p[0].x > 3134, 'poussée');
-  g = seuil({ x: 2850, vx: 560, runT: 40 }, { x: 3180 }); let e = []; run(g, 45, S.R, 0, t => e.push(t)); assert(e.includes('porte') && e.includes('bonk'), 'défoncée, sonné derrière : ' + e);
+T('portes : seul un coup les ouvre, elles protègent et se referment', () => {
+  let g = seuil({ x: 3120 }, { x: 3500 }), e = []; run(g, 120, S.R); assert(g.p[0].x <= 3134 && !g.doors[P0], 'pousser ne suffit pas');
+  for (const inp of [S.R, S.R | S.D]) { g = seuil({ x: 2850, vx: 560, runT: 40 }, { x: 3180 }); e = []; run(g, 45, inp, 0, t => e.push(t)); assert(!e.includes('porte') && (inp & S.D || e.includes('bute')) && g.p[0].x <= 3134, 'courir ou glisser ne suffit pas : ' + e); }
+  for (const w of ['sabre', 'fleuret', 'katana', 'poignard', 'deuxmains', null]) for (const st of [0, 1, 2]) { g = seuil({ x: 3130, w, st }, { x: 3500 }); e = []; run(g, 1, S.R); run(g, 1, S.R | S.A); run(g, 30, 0, 0, t => e.push(t)); assert(e.includes('porte'), 'un coup l’ouvre : ' + w + st); }
+  g = seuil({ x: 3100, w: 'arc', st: 1 }, { x: 3500 }); run(g, 30, S.A); run(g, 3); assert(g.doors[P0] >= S.OUVRE, 'flèche à bout portant');
+  g = seuil({ x: 3080, st: 0 }, { x: 3190 }); e = []; run(g, 1, S.A); run(g, 20, 0, 0, t => e.push(t)); assert(e.includes('bonk'), 'sonné derrière');
   g = seuil({ x: 3080, st: 0 }, { x: 3190 }); run(g, 1, S.A); run(g, 20); assert(g.doors[P0] >= S.OUVRE && g.p[1].s !== 'dead', 'la porte encaisse le coup');
   g = seuil({ x: 2950, w: 'arc', st: 1 }, { x: 3300, w: null }); run(g, 1, S.A); run(g, 90); assert(g.p[1].s !== 'dead' && !g.doors[P0], 'arrête les flèches');
   g = seuil({ x: 3120 }, { x: 3200 }); g.doors[P0] = S.OUVRE; g.cam = 200; g.p[0].x = 100; g.p[1].x = 400; run(g, 2); assert.equal(g.doors[P0], 0, 'se referme hors de vue');
@@ -185,7 +196,7 @@ T('carte : symétrique, tableaux plats, peu de trous, arènes longues et variée
   S.charge(0);
 });
 T('poursuite : semé, l’ordinateur lance son arme ou s’arrête pour réapparaître devant', () => {
-  for (const nv of ['facile', 'normal', 'difficile', 'maitre']) { let jets = 0, devant = 0, tues = 0, N = 200, tps = 0; for (let k = 0; k < N; k++) { const c = 4 + k % 2, g = pose(c, 100, 20, { vx: 400, runT: 30 }, { w: k % 6 ? 'sabre' : null }), x = new AI(1, nv); g.lead = 0; let i = 0, fini = 0; for (; i < 420 && !fini; i++) S.step(g, S.R, x.think(g), (t, d) => { if (t === 'throw' && d.i === 1) jets++; if (t === 'poof') { devant++; fini = 1; } if (t === 'kill') { tues++; fini = 1; } }); tps += i; assert(fini, nv + ' poursuite sans fin ' + k); }
+  for (const nv of ['facile', 'normal', 'difficile', 'maitre']) { let jets = 0, devant = 0, tues = 0, N = 200, tps = 0; for (let k = 0; k < N; k++) { const c = 4 + k % 2, g = pose(c, 100, 20, { vx: 400, runT: 30 }, { w: k % 6 ? 'sabre' : null }), x = new AI(1, nv); g.lead = 0; let i = 0, fini = 0; for (; i < 420 && !fini; i++) S.step(g, S.R | (S.contre(g, g.p[0], 1) && i % 8 === 0 ? S.A : 0), x.think(g), (t, d) => { if (t === 'throw' && d.i === 1) jets++; if (t === 'poof') { devant++; fini = 1; } if (t === 'kill') { tues++; fini = 1; } }); tps += i; assert(fini, nv + ' poursuite sans fin ' + k); }
     console.log(`    ${nv} : ${jets} lancers, ${tues} touchés, ${devant} réapparitions devant sur ${N}, en ${(tps / N / 60).toFixed(1)} s`); assert(jets > N * 0.1 && devant > N * 0.1); }
   let vus = 0, saufs = 0; for (let k = 0; k < 240; k++) { const g = pose(4 + k % 2, 100, 20, { vx: 400, runT: 30 }, { w: ['sabre', 'fleuret', 'katana', 'deuxmains'][k % 4] }), x = new AI(1, 'difficile'); g.lead = 0; let mort = 0, jet = 0; for (let i = 0; i < 240 && !mort; i++) { const l = g.swords.some(s => s.fly && s.own === 1 && Math.abs(s.x - g.p[0].x) < 150); S.step(g, S.R | (l ? (k % 4 > 1 ? S.J : S.D) : 0), x.think(g), (t, d) => { if (t === 'throw' && d.i === 1) jet = 1; if (t === 'kill' && d.i === 0 && d.how === 'jet') mort = 1; }); } vus += jet; saufs += jet && !mort; }
   console.log(`    lancer dans le dos esquivé (glissade, ou saut pour katana et deux mains) : ${saufs}/${vus}`); assert(saufs > vus * 0.65);
@@ -236,4 +247,11 @@ T('commentaires : chaque mort a sa phrase, courte, et jamais deux fois la même 
   const M = require('../js/mots.js'), tout = Object.values(M.M).flat(2); assert(tout.length > 120); for (const t of tout) assert(t.length <= 34, t);
   for (const how of ['lame', 'empale', 'trou', 'jet', 'fleche', 'finish', 'spec', 'piege', 'inconnu']) for (const cut of ['head', 'half', 'arm', 'leg', 'stab']) { let a = ''; M.neuf(); for (let i = 0; i < 30; i++) { const b = M.mort({ i: i % 2, how, cut, pg: 'lame' }); assert(b && b !== a, how); a = b; } }
   for (let n = 3; n < 12; n++) assert(M.serie(n)); for (const s of [[0, 5, 0, 0], [3, 9, 4, 0], [3, 9, 0, 3], [2, 9, 0, 0], [5, 6, 0, 0], [5, 8, 0, 0]]) { const f = M.fin('Corvin', 0, { tues: s[0], subis: s[1], chutes: s[2], pieges: s[3] }); assert(f && !f.includes('{p}')); }
+});
+T('Charly : plus rapide que tous les autres avec chaque arme, plus petit, et prévisible en ligne', () => {
+  const va = (w, q) => { const g = ready(3000, { w, q, x: 200 }, { x: 3200 }); S.charge(g.map); const x = g.p[0].x; run(g, 32, S.R); return g.p[0].x - x; };
+  for (const w of [...S.ORDER, null]) assert(va(w, 1) > va(w, 0) * 1.15, w + ' ' + va(w, 1) + ' ' + va(w, 0));
+  let lent = 1e9, autre = 0; for (const w of S.ORDER) { lent = Math.min(lent, va(w, 1)); autre = Math.max(autre, va(w, 0)); } console.log(`    en 32 images : Charly au plus lent ${Math.round(lent)}, les autres au plus vite ${Math.round(autre)}`); assert(lent > autre);
+  for (const w in S.COUPS) for (const st of [0, 1, 2]) { const a = S.timing({ w, st, k: 0, q: 1 }), b = S.timing({ w, st, k: 0, q: 0 }); assert(a.wu <= b.wu && a.rec < b.rec); }
+  const g = S.create(); g.p[0].q = 1; assert(S.height(g.p[0]) < S.height(g.p[1])); assert.equal(S.clone(g).p[0].q, 1);
 });

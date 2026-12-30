@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   // Premier nombre : règles du jeu, les deux joueurs doivent avoir le même pour jouer en ligne. Second : retouches sans effet sur les règles.
-  const VERSION = '27.2', PRE = `panache-duel-v${parseInt(VERSION, 10)}-`, ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ';
+  const VERSION = '28.0', PRE = `panache-duel-v${parseInt(VERSION, 10)}-`, ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ';
   const Net = { VERSION, peer: null, con: null };
   const ERR = { 'peer-unavailable': 'Aucun salon avec ce code.', 'unavailable-id': 'Ce code est déjà pris, réessaie.', network: 'Service de mise en relation injoignable.', 'server-error': 'Service de mise en relation injoignable.', 'browser-incompatible': 'Ce navigateur ne gère pas WebRTC.' };
   Net.close = () => { const p = Net.peer; Net.peer = Net.con = null; if (p) p.destroy(); };
