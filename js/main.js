@@ -65,6 +65,7 @@
       else if (m.t === 'in' && Array.isArray(m.i)) { if (rb && m.e === epoch) rb.receive(m); else if (m.e === epoch + 1 && queue.length < 300) queue.push(m); }
       else if (m.t === 're') { ready[1 - me] = true; again(); }
     },
+    info: s => { $('netmsg')[esc] = s; },
     lost: s => { const was = mode === 'net'; Net.close(); if (was) start('demo'); if (was || shown === 'net') { show('net'); lobby(true); $('netmsg')[esc] = s; } }
   };
   function lobby(on) { $('code')[esc] = ''; $('lobby').hidden = !on; $('netmsg')[esc] = boxed ? 'Le jeu en ligne est bloqué dans cette page intégrée : ouvre le fichier index.html du jeu.' : 'L’un crée le salon, l’autre entre le code. Arène et thème : ceux de l’hôte.'; $('host').disabled = $('join').disabled = boxed; }

@@ -25,7 +25,9 @@ L'aide du jeu explique les gardes, les parades et les lancers. Pour jouer en lig
 
 ## Deux PC sur le même réseau
 
-Le jeu en ligne relie directement les deux navigateurs, ce que certains réseaux ou box empêchent. Sur un réseau local, le plus sûr est de lancer le petit serveur fourni (Python 3, rien à installer d'autre) sur **un seul** des deux PC :
+Le jeu en ligne marche aussi entre deux PC de la même maison : il relie directement les deux navigateurs et, si la box ou le réseau l'empêche, passe par un relais public gratuit ([HiveMQ](https://www.hivemq.com/mqtt/public-mqtt-broker/)). Ce relais voit passer les touches jouées et les réglages de la partie.
+
+Pour jouer sans Internet, ou avec le moins de délai possible, lance le petit serveur fourni (Python 3, rien à installer d'autre) sur **un seul** des deux PC :
 
 ```
 python3 reseau_local.py
