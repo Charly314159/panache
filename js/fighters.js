@@ -138,7 +138,7 @@
       }
       if (f.s === 'attack') {                                     // coup continu : armé, frappe, retour en garde
         const w = Sim.timing(f), cutting = f.w && w.sweep > 0, far = f.k === 1 ? 1 : 0, G = [P.px, P.py, P.pa, P.le, P.hx, P.hy, P.ax, P.bx, P.qx, P.qy];
-        const t0 = w.wu * 0.5, u = clamp01(f.t / t0), v = clamp01((f.t - t0) / (w.wu - t0 + 2))   /* la lame arrive pile à l'impact */, r = inout(clamp01((f.t - w.wu - w.act - 1) / w.rec)), M = { ...(ATT[f.w] || ATT.poing), ...(f.w ? GESTE[Sim.coup(f).geste](f.w, f.st, 0, 0).M : null) }, ext = f.w ? w.reach - 72 - Sim.WEAPONS[f.w].len - w.plus * 0.4 : 0;
+        const t0 = w.wu * 0.5, u = clamp01(f.t / t0), v = clamp01((f.t - t0) / (w.wu - t0 + 1))   /* la lame arrive pile à l'impact */, r = inout(clamp01((f.t - w.wu - w.act - 1) / w.rec)), M = { ...(ATT[f.w] || ATT.poing), ...(f.w ? GESTE[Sim.coup(f).geste](f.w, f.st, 0, 0).M : null) }, ext = f.w ? w.reach - 72 - Sim.WEAPONS[f.w].len - w.plus * 0.4 : 0;
         // [main x, y, angle] : départ, passage, impact, fin de course
         const Q = f.w ? GESTE[Sim.coup(f).geste](f.w, f.st, ext, h) : null, K = Q ? Q.K : [[6, -h - 4, 0], [40, -h, 0], [72 + ext + far * 14, -86, 0], [70 + ext + far * 14, -84, 0]];
         const q = (i, z) => { const [a, b1, c1] = [K[0][i], K[1][i], K[2][i]]; return (1 - z) ** 2 * a + 2 * (1 - z) * z * b1 + z * z * c1; };
@@ -147,9 +147,15 @@
         for (const [n, i] of [['le', 3], ['hx', 4], ['hy', 5], ['ax', 6], ['bx', 7], ['qx', 8], ['qy', 9]]) P[n] = v > 0 ? lerp(lerp(wind[i], hit[i], out3(v)), G[i], r) : lerp(G[i], wind[i], inout(u));
         const ps = ['px', 'py', 'pa']; for (let i = 0; i < 3; i++) { if (v <= 0) P[ps[i]] = lerp(G[i], K[0][i], inout(u)); else { const z = out3(v), end = clamp01((f.t - w.wu - w.act * 0.7) / (w.act * 0.3 + w.rec * 0.35)); P[ps[i]] = lerp(lerp(q(i, z), K[3][i], inout(end)), G[i], inout(clamp01((r - 0.25) / 0.75))); } }
         const air = clamp01((f.t - t0) / (w.wu - t0 + (f.w === 'poignard' ? w.act : 2))), hop = Math.sin(air * Math.PI) * M.hop; P.hy -= hop; P.ay = -hop - (v > 0 && v < 0.6 ? 7 * (1 - v) : 0); P.by = -hop * 0.8; P.hd = -P.le * 0.6;
+        const T = f.w && this.cible;                              // la lame va au corps visé : bras retenu de près, tendu de loin, main montée ou baissée à sa hauteur
+        if (T && T.d > -16 && T.d < w.reach + 30) {
+          const e = this.s.vif ? Sim.PETIT : 1, L = Sim.WEAPONS[f.w].len / e, d = T.d / e, z = out3(v) * (1 - inout(clamp01(r * 2))), x = P.px + L < d - 4 ? Math.min(P.px + 30, d - 4 - L) : Math.min(P.px, Math.max(-16, d - 10)), dx = (x - P.px) * z, m = Math.min(1, Math.max(0, -dx) / 90);
+          const y = Math.max(T.haut / e + 14, Math.min(T.bas / e - 10, P.py)); P.py += Math.max(-46, Math.min(46, y - P.py)) * z; P.px += dx;
+          P.hx += dx * 0.55; P.ax += dx * 0.45; P.le *= 1 - 0.75 * m; P.hy += (-46 - P.hy) * 0.5 * m;
+        }
       }
       if (f.s === 'throw') {                                      // élan du corps entier puis bras lancé vers l'avant
-        const T = f.w && Sim.THROW[f.w], big = f.w === 'deuxmains', u = T ? inout(clamp01(f.t / T.wu)) : 1, r = T ? 0 : clamp01((f.t - 40) / 14);
+        const T = f.w && f.t < 40 && Sim.THROW[f.w], big = f.w === 'deuxmains', u = T ? inout(clamp01(f.t / T.wu)) : 1, r = T ? 0 : clamp01((f.t - 40) / 14);
         if (T) Object.assign(P, f.w === 'fleuret' ? { px: lerp(P.px, -26, u), py: lerp(P.py, -106, u), pa: lerp(P.pa, 0.02, u) } : f.w === 'poignard' ? { px: lerp(P.px, -14, u), py: lerp(P.py, -116, u), pa: lerp(P.pa, -2.4, u) } : { px: lerp(P.px, big ? -18 : -24, u), py: lerp(P.py, big ? -112 : -104, u), pa: lerp(P.pa, -2.75, u) }, { le: lerp(P.le, big ? -0.5 : -0.34, u), hx: lerp(P.hx, -13, u), ax: lerp(P.ax, 32, u), ay: -Math.sin(u * 3.1) * 14, bx: -26, qx: lerp(P.qx, 36, u), qy: lerp(P.qy, -92, u), hd: 0.1 });
         else { const k = inout(r), a = Math.min(1, r * 5); Object.assign(P, { px: lerp(lerp(40, 66, a), 26, k), py: lerp(lerp(-108, -78, a) + a * 22 * r, -80, k), le: lerp(0.62, 0.12, k), hx: lerp(18, -2, k), hy: lerp(-42, -52, k), ax: lerp(46, 21, k), bx: lerp(-30, -22, k), by: -Math.sin((1 - k) * 1.5) * 12, qx: lerp(-40, 10, k), qy: lerp(-70, -76, k), hd: lerp(-0.3, 0, k) }); }
       }
@@ -178,6 +184,10 @@
         const u = f.s === 'land' ? 1 : inout(clamp01(f.t / (A.wu * 0.6))), v = f.s === 'land' ? 1 : out3(clamp01((f.t - A.wu * 0.6) / (A.wu * 0.4 + 3))), e = f.s === 'land' ? 1 : 0, r = f.s === 'land' ? inout(clamp01((f.t - A.rec * 0.45) / (A.rec * 0.55))) : 0, G = { ...P };
         const p = n => v > 0 ? lerp(lerp(K[0][n], K[1][n], v), K[2][n], e) : lerp([G.px, G.py, G.pa][n], K[0][n], u);
         Object.assign(P, { px: p(0), py: p(1) - (v > 0 && v < 1 && f.w !== 'fleuret' ? Math.sin(v * 3.1) * 26 : 0), pa: p(2), le: lerp(lerp(-0.34, 0.62, v), 0.58, e), hx: lerp(-4, 2, v), hy: lerp(-62, -36, e), ax: lerp(lerp(16, 30, v), 34, e), ay: lerp(-34, 0, e), bx: lerp(lerp(-14, -34, v), -30, e), by: lerp(-30, 0, e), qx: lerp(-30, -44, v), qy: lerp(-104, -88, v), hd: -0.25 });
+        if (f.s === 'air' && Sim.AIR[f.w] && f.t > A.wu * 0.6) {      // la lame tombe exactement où la règle frappe
+          const e = this.s.vif ? Sim.PETIT : 1, a = (Sim.penche(f, Math.floor(f.t)) + (Sim.penche(f, Math.ceil(f.t)) - Sim.penche(f, Math.floor(f.t))) * (f.t % 1)) * Math.PI / 18, k = clamp01((f.t - A.wu * 0.6) / (A.wu * 0.4)), b = clamp01((a + 0.9) / 2);
+          const B = { px: Math.cos(a) * 34, py: -Sim.AXE / e + Math.sin(a) * 34, pa: a, le: lerp(0.05, 0.55, b), hx: -3, hy: lerp(-58, -49, b) }; for (const n in B) P[n] = lerp(P[n], B[n], k);
+        }
         if (r) for (const n in G) P[n] = lerp(P[n], G[n], r);
       }
       if (f.blk > 0 && f.s === 'free' && f.w && !bow) {             // la garde arrête un coup : la lame va le chercher puis revient
@@ -228,6 +238,11 @@
         const av = Math.max(P.hx + Math.sin(P.le) * 53 + 14, P.ax + 13, P.hx + 16) - this.mur + 2; if (av > 0) for (const n of ['hx', 'ax', 'bx', 'px', 'qx']) P[n] -= Math.min(av, 60);
       }
       return P;
+    }
+    // Adversaire devant soi, vu de la main : gardé tel qu'au moment du contact pendant que le coup finit
+    viser(f, o) {
+      if (f.s === 'attack' && f.hit && this.cible) return;
+      this.cible = o.s === 'dead' || Math.abs(o.y - f.y) > 170 ? null : { d: (o.x - f.x) * f.f, haut: o.y - Sim.height(o) - f.y, bas: o.y - f.y };
     }
     // Agonies, avant la chute
     agony(P, f) {

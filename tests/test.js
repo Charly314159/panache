@@ -49,7 +49,7 @@ T('esquives : on saute une attaque glissée, on glisse sous une attaque sautée'
   for (let k = 0; k < 14; k++) { const g = ready(300, { w: 'sabre', y: -150, vy: -100, vx: 380, ground: false }, { vx: -560, runT: 40, st: 1 }); for (let i = 0; i < 34; i++) S.step(g, i === 2 ? S.A : 0, i < k ? S.L : i < k + 2 ? S.L | S.D : S.L); if (g.p[1].s !== 'dead') b++; }
   console.log(`    moments qui sauvent : saut ${a}/24, glissade ${b}/14`); assert(a > 2 && b > 1);
 });
-T('lancer en l’air : tue à moyenne distance, sauf en garde haute, et laisse désarmé', () => { for (const w of melee) for (const st of [0, 1, 2]) { let k = 0, n = 0; for (let d = 240; d < 620; d += 20) { const g = ready(d, { w, y: -150, vy: -50, ground: false }, { st }); run(g, 1, S.U | S.A); run(g, 50); assert.equal(g.p[0].w, null); n++; if (g.p[1].s === 'dead') k++; } if (st === 2) assert.equal(k, 0, w); else assert(k > 3, w + st + ' ' + k); } });
+T('lancer en l’air : tue à moyenne distance, sauf en garde haute, et laisse désarmé', () => { for (const w of melee) for (const st of [0, 1, 2]) { let k = 0, n = 0; for (let d = 240; d < 620; d += 20) { const g = ready(d, { w, y: -150, vy: -50, ground: false }, { st }); run(g, 1, S.U | S.A); run(g, 50); assert.equal(g.p[0].w, w === 'poignard' ? w : null); n++; if (g.p[1].s === 'dead') k++; } if (st === 2) assert.equal(k, 0, w); else assert(k > 3, w + st + ' ' + k); } });
 const spe = (w, d, def = () => 0, b = {}) => { const g = ready(d, { w, sp: 100 }, { st: 1, ...b }), e = [], ev = (t, x) => e.push(t === 'kill' ? x.how + x.i : t); for (let i = 0; i < 130; i++) { S.step(g, i ? 0 : S.A | S.J, def(i, g), ev); if (g.p.some(p => p.s === 'dead')) break; } return { g, e }; };
 T('coups spéciaux : passent toutes les gardes, se sautent, se renvoient par une parade', () => {
   for (const w of ['katana', 'deuxmains']) {
@@ -126,7 +126,7 @@ T('achever au sol : une exécution par arme, mortelle, victime clouée', () => {
 T('rebord : on se rattrape au bord du trou, on se hisse, ou on lâche', () => { const mk = () => { const g = ready(200, { x: 4470, y: 50, vy: 100, ground: false, st: 1 }, { x: 4200, y: 0 }); g.cam = 4350; run(g, 8, S.L); return g; }; let g = mk(); assert.equal(g.p[0].s, 'hang'); run(g, 40); assert.equal(g.p[0].s, 'hang'); run(g, 40, S.U); assert.equal(g.p[0].s, 'free'); assert.equal(g.p[0].y, 0); g = mk(); run(g, 60, S.D); assert.equal(g.p[0].s, 'dead'); });
 T('rebord : chaque bord permet de remonter', () => { for (const [x, y, side] of S.LEDGES) { const g = ready(200, { x: x - side * 14, y: y + 95, vy: 50, ground: false }, { x: x - side * 14 > 0 ? 100 : -100, y: 0, s: 'dead', t: 0 }); g.cam = x; run(g, 60, S.U); assert(g.p[0].y === y && g.p[0].ground, [x, y, side, g.p[0].s, g.p[0].y] + ''); } });
 T('suspendu : une garde basse au-dessus tranche le bras', () => { const g = ready(200, { x: 4464, y: 106, s: 'hang', t: 0, lx: 4450, ly: 0, ls: -1, f: -1 }, { x: 4360, y: 0, st: 0, w: 'sabre', f: 1 }); g.cam = 4400; let c; run(g, 1, 0, S.A, (t, d) => { if (t === 'kill') c = d.cut; }); run(g, 20, 0, 0, (t, d) => { if (t === 'kill') c = d.cut; }); assert.equal(c, 'arm'); });
-T('lancers : chaque arme tue à 350 px, les tournoyantes décapitent et restent récupérables', () => { for (const w in S.THROW) { if (S.THROW[w].mou) continue; const g = ready(350, { w, st: 2 }, { st: 0, w: null }); let k; const ev = (t, d) => { if (t === 'kill') k = d; }; run(g, 16, S.U, 0, ev); run(g, 1, S.U | S.A, 0, ev); run(g, 75, 0, 0, ev); assert(k && k.how === 'jet', w); assert.equal(k.cut, S.THROW[w].tranche ? 'head' : 'stab'); assert.equal(g.swords.some(s => s.w === w && s.rest && s.plant), !!S.THROW[w].tranche, w + ' au sol'); } });
+T('lancers : chaque arme tue à 350 px, les tournoyantes décapitent et restent récupérables', () => { for (const w in S.THROW) { if (S.THROW[w].mou) continue; const g = ready(350, { w, st: 2, ammo: 1 }, { st: 0, w: null }); let k; const ev = (t, d) => { if (t === 'kill') k = d; }; run(g, 16, S.U, 0, ev); run(g, 1, S.U | S.A, 0, ev); run(g, 75, 0, 0, ev); assert(k && k.how === 'jet', w); assert.equal(k.cut, S.THROW[w].tranche ? 'head' : 'stab'); assert.equal(g.swords.some(s => s.w === w && s.rest && s.plant), !!S.THROW[w].tranche, w + ' au sol'); } });
 const shot = (b, hold = 0) => { const g = ready(400, { w: 'arc', st: 1 }, b); run(g, 1, S.A, hold); run(g, 60, 0, hold); return g.p[1].s === 'dead'; };
 T('arc : tue à distance, paré à la bonne hauteur, dévié partout au katana', () => { assert(shot({ st: 0 })); assert(!shot({ st: 1 })); assert(!shot({ st: 0, w: 'katana' })); });
 T('flèche : le temps de la voir partir et de réagir, en garde ou en parade, même de loin', () => {
@@ -282,6 +282,17 @@ T('garde tenue : ni course, ni parade en martelant, et le coup part plus tard', 
 });
 T('coup en reculant : il touche, et on finit plus loin', () => {
   for (const w of ['sabre', 'fleuret', 'katana', 'poignard', 'deuxmains']) { const g = ready(100, { w, st: 1 }, { w: null }), x = g.p[0].x; run(g, 1, S.L | S.A); run(g, 40, S.L); assert.equal(g.p[1].s, 'dead', w); assert(g.p[0].x < x - 25, w + ' ' + (g.p[0].x - x)); }
+});
+T('poignards : cinq lancers, puis les mains vides ; on refait sa réserve en se baissant', () => {
+  const g = ready(900, { w: 'poignard', st: 2, ammo: S.DAGUES }, { w: null }); let n = 0; for (let i = 0; i < 900; i++) { g.p[1].inv = 9; S.step(g, i % 60 < 30 ? S.U : i % 60 === 30 ? S.U | S.A : 0, 0, t => { if (t === 'throw') n++; }); } assert.equal(n, 5); assert.equal(g.p[0].w, null);
+  const a = g.p[0]; g.swords = [0, 1].map(k => ({ id: 90 + k, x: a.x + 10 + k * 20, y: a.y - 6, vx: 0, vy: 0, w: 'poignard', am: 1, own: 0, fly: false, rest: true, t: 60 })); run(g, 30, S.D); assert.equal(a.w, 'poignard'); assert.equal(a.ammo, 2); assert.equal(g.swords.length, 0);
+  g.swords = [{ id: 99, x: a.x, y: a.y - 6, vx: 0, vy: 0, w: 'sabre', am: 0, own: 0, fly: false, rest: true, t: 60 }]; run(g, 5); run(g, 30, S.D); assert.equal(a.w, 'poignard'); assert.equal(a.ammo, 2);
+});
+T('attaque sautée : elle ne tue que si la lame passe sur le corps', () => {
+  for (const w of melee) { let tue = 0; for (const d of [40, 80, 120, 160, 200]) for (const y0 of [-60, -120, -180, -230]) for (const vx of [0, 380]) {
+    const g = ready(d, { w, y: y0, vy: 0, vx, ground: false }, { st: 0, w: null }); let m = null; for (let i = 0; i < 60 && !m; i++) S.step(g, i ? 0 : S.A, 0, (t, x) => { if (t === 'kill') m = x; }); if (!m || m.atk !== 'air') continue; tue++;
+    const a = g.p[0], b = g.p[1], n0 = S.penche(a, a.t); let pres = 1e9; for (let r = 26; r <= 34 + S.WEAPONS[w].len; r++) { const x = a.x + S.sinus(n0 + 9) * a.f * r, y = a.y - S.AXE + S.sinus(n0) * r; pres = Math.min(pres, Math.hypot(Math.max(0, Math.abs(x - b.x) - 19), Math.max(0, b.y - 112 - y, y - b.y))); } assert(pres < 16, [w, d, y0, vx, pres] + '');
+  } assert(tue >= 8, w + ' ' + tue); }
 });
 T('attaque en salto : la lame tourne et ne touche que là où elle passe', () => {
   for (const w of ['sabre', 'fleuret', 'katana', 'poignard', 'deuxmains']) {

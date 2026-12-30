@@ -171,7 +171,7 @@
         if (!f.ground && f.w && f.w !== 'arc' && Math.abs(f.vy) < 260 && ad > 290 && ad < 480 && rnd() < 0.03 * c.ruse) m |= S.A | S.U;
         if (f.ground && ad > 130 && rnd() < c.wild) this.jump = 14;
         if (f.ground && f.s === 'free' && ad > 110 && ad < 200 && to === dir && S.floorAt(f.x + to * 290) !== null && rnd() < 0.006 * c.ruse) { this.vault = 34; this.vdir = to; this.flee = 1; }
-        if (f.w && f.w !== 'arc' && ad > 230 && rnd() < c.wild * 1.4) this.thr = 24;
+        if (f.w && f.w !== 'arc' && ad > 230 && rnd() < c.wild * (f.w === 'poignard' && f.ammo > 1 ? 7 : 1.4)) this.thr = 24;
         if (Math.abs(f.vx) > 420 && ad < 230 && f.y === o.y && rnd() < 0.05 * c.ruse) this.slide = 3;
       }
       // Ne pas s'embrocher : si la lame d'en face barre la route, prendre sa ligne avant d'avancer

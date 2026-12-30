@@ -56,9 +56,13 @@
   const SIN = [0, 0.1736, 0.342, 0.5, 0.6428, 0.766, 0.866, 0.9397, 0.9848, 1], AXE = 62;
   const sinus = n => { n = (n % 36 + 36) % 36; return n <= 9 ? SIN[n] : n <= 18 ? SIN[18 - n] : -sinus(n - 18); };
   const salto = f => f.s === 'air' && !!f.vault && !f.ground;
+  // Attaque sautée sans salto : la lame s'abat de l'angle de départ à l'angle final (crans de 10 degrés, un par image), puis reste pointée vers le bas jusqu'au sol
+  const CHUTE = { sabre: [-5, 6], fleuret: [1, 5], katana: [-5, 6], poignard: [-3, 6], deuxmains: [-6, 6] };
+  const penche = (f, t) => Math.min(CHUTE[f.w][1], CHUTE[f.w][0] + Math.max(0, t - AIR[f.w].wu));
   function balaie(f, o) {
+    const s = salto(f), n0 = s ? f.fl : penche(f, f.t), nb = s ? f.fv : n0 - penche(f, f.t - 1), dir = s ? f.vault : f.f;
     const top = o.y - height(o), R = 34 + WEAPONS[f.w].len;
-    for (let k = 0; k < Math.max(1, f.fv); k++) { const c = sinus(f.fl - k + 9) * f.vault, s = sinus(f.fl - k); for (let r = 26; ; r = Math.min(R, r + 9)) { const x = f.x + c * r, y = f.y - AXE + s * r; if (Math.abs(x - o.x) < 19 && y > top && y < o.y) return o.y - y; if (r >= R) break; } }
+    for (let k = 0; k < Math.max(1, nb); k++) { const c = sinus(n0 - k + 9) * dir, s = sinus(n0 - k); for (let r = 26; ; r = Math.min(R, r + 9)) { const x = f.x + c * r, y = f.y - AXE + s * r; if (Math.abs(x - o.x) < 19 && y > top && y < o.y) return o.y - y; if (r >= R) break; } }
     return 0;                                                  // sinon, hauteur touchée au-dessus des pieds
   }
   const AIR_ACT = 40, SLASH = { wu: 3, act: 12, rec: 11 };     // attaque glissée : elle fauche. Se pare en garde basse.
@@ -104,7 +108,7 @@
   const RECUL = 300;                                           // coup en reculant : vitesse de repli
   const CRAN = 10;                                             // images de maintien avant le cran de garde suivant
   const DOS = 32;                                              // images passées de dos après avoir sauté par-dessus l'autre
-  const ARROW = 900, AMMO = 6, isBow = f => f.w === 'arc';
+  const ARROW = 900, AMMO = 6, DAGUES = 5, dot = w => w === 'poignard' ? DAGUES : AMMO, isBow = f => f.w === 'arc';
 
   // Terrain : moitié droite, reproduite en miroir. y négatif = plus haut. Les trous sont les vides.
   // pieges : ['lame', x, période, phase] balancier qui tranche (se baisser, glisser, ou passer au bon moment) ; ['marteau', x, période, phase] masse qui tombe
@@ -221,7 +225,7 @@
   function create(kat, map = 0, v = 0) {
     if (kat && v === 1) v = 0;                                   // en manga, le katana et rien d'autre
     charge(map);
-    const p = [mkFighter(0, -260), mkFighter(1, 260)]; for (const f of p) { if (kat) f.w = 'katana'; else if (v === 1) f.w = 'poignard'; if (v > 1) f.sx = 1; if (v === 2) f.sp = 100; }
+    const p = [mkFighter(0, -260), mkFighter(1, 260)]; for (const f of p) { if (kat) f.w = 'katana'; else if (v === 1) { f.w = 'poignard'; f.ammo = DAGUES; } if (v > 1) f.sx = 1; if (v === 2) f.sp = 100; }
     return { frame: 0, phase: 'intro', pt: 0, kat: kat ? 1 : 0, v, map, tk: 0, p,
       doors: DOORS.map(() => 0), swords: [], waves: [], rains: [], sid: 1, lead: -1, ch: 0, cht: 0, lu: null, cam: 0, stop: 0, winner: -1 };
   }
@@ -306,7 +310,7 @@
       const h = f.y - ly, d = (lx - f.x) * side;
       if (h > 66 && h < 136 && d > -6 && d < 30 && dx !== -side) { f.s = 'hang'; f.t = 0; f.lx = lx; f.ly = ly; f.ls = side; f.f = side; f.vx = f.vy = 0; f.upT = 0; ev('grab', { i: f.i }); return; }
     }
-    if (g.v === 3 && !f.w && f.s === 'free' && ++f.rm > 50) { f.rm = 0; f.w = arme(g, f); f.next++; ev('pick', { i: f.i }); }   // lancers uniquement : une autre arme arrive
+    if (g.v === 3 && !f.w && f.s === 'free' && ++f.rm > 50) { f.rm = 0; f.w = arme(g, f); f.ammo = dot(f.w); f.next++; ev('pick', { i: f.i }); }   // lancers uniquement : une autre arme arrive
     if (f.s === 'free' && inp & G && f.ground && f.w && !isBow(f) && !f.dos && !f.jbuf && !(f.rip && f.abuf)) { const neuf = press & G && !f.gr; free(f); f.s = 'bloc'; f.vb = neuf ? 1 : 0; f.bq = f.bt = 0; ev('guard', { i: f.i }); return; }
     if (f.s === 'free') {
       f.upT = inp & U ? f.upT + 1 : 0; f.downT = inp & D ? f.downT + 1 : 0;
@@ -441,7 +445,7 @@
       f.vx = 0; if (o.s !== 'exec') { free(f); f.inv = 14; }
     } else if (f.s === 'throw') {                              // élan, lâcher, puis accompagnement du bras
       if (f.ground) f.vx = approach(f.vx, f.w ? 0 : f.f * 60, 40);
-      if (f.w && f.t >= THROW[f.w].wu) { throwSword(g, f, ev); f.t = 40; } else if (!f.w && f.t > 54) free(f);
+      if (f.w && f.t < 40 && f.t >= THROW[f.w].wu) { throwSword(g, f, ev); f.t = 40; } else if (f.t > 54) free(f);
     } else if (f.s === 'bloc') {
       f.vx = approach(f.vx, f.bq ? 0 : dx * BLOC.pas, 45);
       if (press & U) f.st = Math.min(2, f.st + 1); if (press & D) f.st = Math.max(0, f.st - 1);
@@ -617,17 +621,19 @@
     }
   }
   function trim(g) { if (g.swords.length > 12) g.swords.shift(); }
+  const encore = (f, s) => f.w === 'poignard' && s.w === 'poignard' && f.ammo < DAGUES;   // on complète ses poignards en se baissant sur d'autres
   function drop(g, f, vx, vy) {
     if (!f.w) return;
-    g.swords.push({ id: g.sid++, x: f.x, y: f.y - 70, vx, vy, w: f.w, own: f.i, fly: false, rest: false, t: 0 });
+    g.swords.push({ id: g.sid++, x: f.x, y: f.y - 70, vx, vy, w: f.w, am: f.w === 'poignard' ? Math.min(DAGUES, f.ammo) : 0, own: f.i, fly: false, rest: false, t: 0 });
     f.w = null;
     trim(g);
   }
   function windThrow(g, f, o, ev) { f.s = 'throw'; f.t = o.dos || !f.ground ? Math.max(0, THROW[f.w].wu - (o.dos ? 3 : 7)) : 0; f.raised = false; f.crouch = false; ev('wind', { i: f.i }); }
   function throwSword(g, f, ev) {
     const T = THROW[f.w]; ev('throw', { i: f.i, w: f.w });
-    g.swords.push({ id: g.sid++, x: f.x + f.f * 40, y: f.y - (g.v === 3 && f.ground ? [40, 66, 92][f.st] : 92), am: f.ammo, vx: f.f * T.v, vy: f.ground ? T.vy : T.v * 0.44, haut: !f.ground, w: f.w, own: f.i, fly: true, rest: false, t: 0 });
-    f.w = null;
+    g.swords.push({ id: g.sid++, x: f.x + f.f * 40, y: f.y - (g.v === 3 && f.ground ? [40, 66, 92][f.st] : 92), am: f.w === 'poignard' ? 1 : f.ammo, vx: f.f * T.v, vy: f.ground ? T.vy : T.v * 0.44, haut: !f.ground, w: f.w, own: f.i, fly: true, rest: false, t: 0 });
+    if (f.w === 'poignard') f.ammo = Math.min(DAGUES, f.ammo) - 1;
+    if (f.w !== 'poignard' || f.ammo <= 0) f.w = null;            // poignard : le suivant est déjà en main
     trim(g);
   }
 
@@ -639,7 +645,7 @@
     let touch = null;
     if (f.s === 'dive') touch = d > -25 && d < 48 && f.y > top - 10 && f.y - 50 < o.y;
     else if (salto(f)) touch = f.t > AIR[f.w].wu && balaie(f, o) > 0;
-    else if (f.s === 'air') touch = f.t > AIR[f.w].wu && f.t <= AIR[f.w].wu + AIR_ACT && d > -22 && d < AIR[f.w].fwd && !(o.s === 'slide' && o.t <= 20) && f.y + 26 > top && f.y - 100 < o.y;
+    else if (f.s === 'air') touch = f.t > AIR[f.w].wu && f.t <= AIR[f.w].wu + AIR_ACT && !(o.s === 'slide' && o.t <= 20) && balaie(f, o) > 0;
     else if (f.s === 'slide') touch = !down && d > -10 && d < 56 && Math.abs(f.y - o.y) < 30 && o.ground;
     else if (f.s === 'slash') touch = f.t > SLASH.wu && f.t <= SLASH.wu + SLASH.act && d > -10 && d < 44 + WEAPONS[f.w].len * 0.8 && Math.abs(f.y - o.y) < 24;
     else if (f.s === 'attack') {
@@ -723,8 +729,7 @@
     // Type de blessure : dépend de l'arme et de la hauteur du coup
     let cut = 'stab';
     if (how === 'lame' && by.w && WEAPONS[by.w].sweep && by.s === 'slash') cut = 'leg';
-    else if (how === 'lame' && by.w && WEAPONS[by.w].sweep && salto(by)) { const h = balaie(by, o); cut = h > 82 ? 'head' : h > 48 ? (by.w === 'sabre' ? 'arm' : 'half') : 'leg'; }
-    else if (how === 'lame' && by.w && WEAPONS[by.w].sweep && by.s === 'air') cut = by.w === 'sabre' ? 'head' : 'half';
+    else if (how === 'lame' && by.w && WEAPONS[by.w].sweep && by.s === 'air') { const h = balaie(by, o); cut = h > 82 ? 'head' : h > 48 ? (by.w === 'sabre' ? 'arm' : 'half') : 'leg'; }
     else if (how === 'lame' && by.w && by.s === 'attack' && coup(by).sweep) { const h = o.y - bladeY(by); cut = o.crouch || h > 82 ? 'head' : h > 48 ? (by.w === 'deuxmains' || by.w === 'katana' ? 'half' : 'arm') : 'leg'; }
     if (how === 'jet' && THROW[jw].tranche) cut = 'head';
     if (how !== 'trou') { if (how !== 'spec' && how !== 'piege') gain(by, 25); gain(o, 10); }
@@ -750,7 +755,7 @@
     for (const p of PIEGES) if (Math.abs(x - p.x) < 200) x = p.x + (x >= p.x ? 200 : -200);
     for (let k = 0; k < 12 && (floorAt(x - 50) === null || floorAt(x + 50) === null); k++) x += x > g.cam ? -40 : 40;
     for (const D of DOORS) if (Math.abs(x - D) < 50) x = D + (x > g.cam ? -50 : 50);
-    f.w = arme(g, f); f.rm = 0; f.next++; f.ammo = AMMO;
+    f.w = arme(g, f); f.rm = 0; f.next++; f.ammo = dot(f.w);
     f.x = x; f.y = floorAt(x) === null ? -300 : floorAt(x) - 330; f.vx = 0; f.vy = 200; f.ground = false; f.st = 1; f.vault = 0; f.over = false; f.dos = 0; f.inv = 32; f.off = 0; f.emb = 0;
     f.f = g.p[1 - f.i].x >= x ? 1 : -1; free(f);
     ev('spawn', { i: f.i, x: f.x, y: f.y });
@@ -801,8 +806,8 @@
         }
       }
       if (!s.fly && s.t > 26 && s.w !== 'fleche') for (const f of g.p)
-        if (!f.w && f.s === 'free' && f.ground && f.downT > 5 && aPortee(g, f, s) && !g.swords.some(q => q !== s && aPortee(g, f, q) && Math.abs(f.x - q.x) < Math.abs(f.x - s.x))) {   // la plus proche d'abord
-          f.w = s.w; f.ammo = s.am || 2; s.gone = true; ev('pick', { i: f.i });
+        if ((!f.w || encore(f, s)) && f.s === 'free' && f.ground && f.downT > 5 && aPortee(g, f, s) && !g.swords.some(q => q !== s && (!f.w || encore(f, q)) && aPortee(g, f, q) && Math.abs(f.x - q.x) < Math.abs(f.x - s.x))) {   // la plus proche d'abord
+          if (f.w) f.ammo = Math.min(DAGUES, f.ammo + (s.am || 1)); else { f.w = s.w; f.ammo = s.am || (s.w === 'poignard' ? 1 : 2); } s.gone = true; ev('pick', { i: f.i });
         }
     }
     g.swords = g.swords.filter(s => !s.gone && s.y < 700);
@@ -829,7 +834,7 @@
     return h >>> 0;
   }
   charge(0);
-  const Sim = { ARENES, VARIANTES, salto, AXE, sinus, G, BLOC, tenue, pare, charge, piege, danger, LAME, MARTEAU, OUVRE, cache, surface, NOIR,
+  const Sim = { ARENES, VARIANTES, salto, AXE, sinus, balaie, penche, DAGUES, G, BLOC, tenue, pare, charge, piege, danger, LAME, MARTEAU, OUVRE, cache, surface, NOIR,
     get carte() { return carte; }, get ZONES() { return ZONES; }, get DOORS() { return DOORS; }, get PIEGES() { return PIEGES; }, get LEDGES() { return LEDGES; }, get FLOORS() { return FLOORS; }, get PLATS() { return PLATS; }, get GOAL() { return GOAL; }, get GATE() { return GATE; }, get WORLD_END() { return WORLD_END; },
     cloison, tient, broche, KATA, ENCRE, specOf, garde, RAIN, rainX, SPEC, DOOM, WAVE, AIR, SLASH, zone, guards, THROW, HANG, CLIMB, EXEC, DT, L, R, U, D, A, J, VIEW_W, HALF, STANCE_H, WEAPONS, ORDER, RUN,
     VIF, PETIT, LUNE, ouvert, contre, COUPS, coup, elan, court, create, step, clone, checksum, floorAt, timing, idleReach, lungeReach, bladeY, height, dirOf, guarding };
