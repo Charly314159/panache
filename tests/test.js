@@ -232,3 +232,8 @@ T('rollback : 2 joueurs, latence 50-120 ms + gigue, états identiques', () => {
   assert(r[0].f > 5500 && r[0].checked > 5000);
   console.log(`    ${r[0].f} images, ${r[0].rolls} corrections, écart ${Math.abs(r[0].f - r[1].f)}`);
 });
+T('commentaires : chaque mort a sa phrase, courte, et jamais deux fois la même de suite', () => {
+  const M = require('../js/mots.js'), tout = Object.values(M.M).flat(2); assert(tout.length > 120); for (const t of tout) assert(t.length <= 34, t);
+  for (const how of ['lame', 'empale', 'trou', 'jet', 'fleche', 'finish', 'spec', 'piege', 'inconnu']) for (const cut of ['head', 'half', 'arm', 'leg', 'stab']) { let a = ''; M.neuf(); for (let i = 0; i < 30; i++) { const b = M.mort({ i: i % 2, how, cut, pg: 'lame' }); assert(b && b !== a, how); a = b; } }
+  for (let n = 3; n < 12; n++) assert(M.serie(n)); for (const s of [[0, 5, 0, 0], [3, 9, 4, 0], [3, 9, 0, 3], [2, 9, 0, 0], [5, 6, 0, 0], [5, 8, 0, 0]]) { const f = M.fin('Corvin', 0, { tues: s[0], subis: s[1], chutes: s[2], pieges: s[3] }); assert(f && !f.includes('{p}')); }
+});

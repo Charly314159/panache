@@ -92,6 +92,7 @@
       for (const i of [0, 1]) { const f = fiche(R.names[i]); f.k += g.p[i].kills; f.s = Math.max(f.s, R.record[i]); if (fini) f[i === w ? 'v' : 'd']++; }
       if (fini) { Soiree.resultat(T, w, V.slice()); if (T.champion >= 0) fiche(T.joueurs[T.champion].nom).t++; sauve(); bouton = T.champion >= 0 ? 'Couronner !' : 'Suite du tournoi'; } ecrire('palmares', pal);
     }
+    if (fini) { const nl = noms(l); msg += ' ' + Mots.fin(nl === 'Toi' || nl === 'Adversaire' ? Art.SKIN[l].nom : nl, l, { tues: g.p[l].kills, subis: g.p[w].kills, chutes: st[l].chutes, pieges: st[l].pieges }); }
     const tb = $('bilan'), t0 = titre(w), t1 = titre(l, t0), q = w ? [t1, t0] : [t0, t1]; tb.replaceChildren(); const h = ligne(tb, '', noms(0), noms(1)); h.className = 'tete'; ligne(tb, 'Titre', ...q).className = 'titre';
     ligne(tb, 'Éliminations', g.p[0].kills, g.p[1].kills); ligne(tb, 'Meilleure série', ...R.record); ligne(tb, 'Parades (parfaites)', ...st.map(s => `${s.parades} (${s.parfaites})`)); ligne(tb, 'Morts ridicules', ...st.map(s => s.pieges + s.chutes));
     $('score')[esc] = msg.trim(); $('score').hidden = !msg.trim(); $('again')[esc] = bouton; show('over'); Sound.play('serie', { n: fini ? 6 : 3 }); if (mode === 'net' && ready[1 - me]) again();
