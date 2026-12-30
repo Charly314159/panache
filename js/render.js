@@ -79,7 +79,7 @@
       if (!this.doux && j > 12) {                                // accélération perdue : la relancer deux fois, puis s'en passer
         this.mal = 0; this.essais = (this.essais || 0) + 1; this.n = -4; if (this.essais < 3) this.size(); else { this.q = Math.min(this.q || 1, 0.76); this.logiciel(); } return;
       }
-      this.bon = j < 12 ? (this.bon || 0) + 1 : 0; if (this.bon > 6) this.essais = 0;
+      this.bon = j < 12 ? (this.bon || 0) + 1 : 0; if (this.bon > 6 && this.essais && (this.oublis = (this.oublis || 0) + 1) < 5) this.essais = 0;
       this.mal = d > 0.0188 || j > 14.5 ? (this.mal || 0) + 1 : 0; if (this.mal > 1 && (this.q || 1) > 0.6) { this.mal = 0; this.n = -5; this.q = (this.q || 1) * 0.87; this.size(); }   // lent deux fois de suite : on allège
     }
     logiciel() {

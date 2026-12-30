@@ -166,7 +166,7 @@
     if (mode === 'demo') { if (g.phase === 'over') start('demo', shown); }
     else if (g.phase === 'over' && shown === '') over();
   }
-  let rythme = STEP;
+  let rythme = STEP, cout = 0;
   function frame(now) {
     requestAnimationFrame(frame); let dt = Math.min(100, now - last);
     // L'horloge du navigateur tremble d'une milliseconde ou deux : sur un écran à 60 Hz, une image = un pas de jeu, sinon une image sur quelques-unes saute ou se répète
@@ -175,7 +175,8 @@
     if (!paused) { acc += dt * v; let n = 0; while (acc >= STEP && n++ < 6) { acc -= STEP; tick(); } if (acc > STEP) acc = 0; }
     Sound.nuit = mode === 'demo' ? 0 : Math.max(0, Math.min(1, World.theme ? 0.6 + g.cam / Sim.GOAL * 0.8 : (g.cam / Sim.GOAL - 0.25) * 2.5));
     Sound.tense = g.lead >= 0 ? Math.min(1, Math.abs(g.p[g.lead].x) / Sim.GOAL) : 0; Sound.lieu = mode === 'demo' ? '' : Sim.ARENES[g.map].id;
-    const t0 = performance.now(); R.draw(view(Math.min(1, acc / STEP)), paused ? 0.0001 : dt * v / 1000); if (!paused) R.adapt(dt / 1000, performance.now() - t0);
+    // Régler la finesse efface l'image : toujours avant de dessiner, jamais après, sinon l'écran clignote
+    if (!paused) R.adapt(dt / 1000, cout); const t0 = performance.now(); R.draw(view(Math.min(1, acc / STEP)), paused ? 0.0001 : dt * v / 1000); cout = performance.now() - t0;
   }
   const quit = () => { const t = duel; Net.close(); $('wait').hidden = true; S = null; V = [0, 0]; duel = null; if (t && T) { start('demo', 'tour'); tableau(); } else start('demo'); };
   const pause = () => { if (mode === 'demo' || g.phase === 'over') return; if (shown === 'pause') { paused = false; show(''); } else if (!shown) { paused = mode !== 'net'; show('pause'); } };
