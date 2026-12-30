@@ -1,8 +1,9 @@
 /* Connexion directe entre deux joueurs (WebRTC via PeerJS). Le service public de PeerJS ne sert qu'à la mise en relation. */
 (function () {
   'use strict';
-  const PRE = 'panache-duel-v27-', ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ';
-  const Net = { peer: null, con: null };
+  // Premier nombre : règles du jeu, les deux joueurs doivent avoir le même pour jouer en ligne. Second : retouches sans effet sur les règles.
+  const VERSION = '27.2', PRE = `panache-duel-v${parseInt(VERSION, 10)}-`, ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ';
+  const Net = { VERSION, peer: null, con: null };
   const ERR = { 'peer-unavailable': 'Aucun salon avec ce code.', 'unavailable-id': 'Ce code est déjà pris, réessaie.', network: 'Service de mise en relation injoignable.', 'server-error': 'Service de mise en relation injoignable.', 'browser-incompatible': 'Ce navigateur ne gère pas WebRTC.' };
   Net.close = () => { const p = Net.peer; Net.peer = Net.con = null; if (p) p.destroy(); };
   Net.send = m => { if (Net.con && Net.con.open) Net.con.send(m); };

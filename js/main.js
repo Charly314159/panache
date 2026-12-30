@@ -211,6 +211,7 @@
   };
   let pref = '';
   function theme(n, temp) { World.setTheme(n); if (!temp) { pref = World.theme || ''; try { localStorage.setItem('panache-theme', pref); } catch (e) { /* stockage indisponible */ } } etiquettes(); }
+  $('version')[esc] = `Version ${Net.VERSION}`;
   function pads() { const n = Input.count(); $('swap')[esc] = n === 0 ? 'Aucune manette détectée : appuie sur un bouton' : n === 1 ? `1 manette : elle joue ${Input.swap ? 'à droite' : 'à gauche'}` : `${n} manettes${Input.swap ? ', côtés inversés' : ''}`; }
   document.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; Sound.unlock(); Sound.play('pick'); if (b.dataset.lv) { level = b.dataset.lv; S = null; V = [0, 0]; start('solo'); } else if (b.dataset.c) tourne(b, 1); else if (act[b.dataset.a]) act[b.dataset.a](); });
   addEventListener('keydown', e => {
