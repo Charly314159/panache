@@ -7,7 +7,7 @@ Un jeu de duel à l'arme blanche, à deux : un coup suffit pour tuer. Passe ton 
 - Six armes, chacune avec ses forces : sabre, fleuret, katana, poignard, épée à deux mains, arc
 - Huit arènes, quatorze personnages, et un thème manga au katana : « Lune d'encre »
 - Contre l'ordinateur (quatre niveaux et l'Ascension), à deux sur le même écran, en ligne, ou en tournoi entre amis
-- Un entraînement en six leçons, trois variantes de règles pour les soirées, et la dernière mise à mort revue au ralenti
+- Un entraînement en huit leçons, trois variantes de règles pour les soirées, et la dernière mise à mort revue au ralenti
 - Clavier ou manette
 
 Le jeu contient du sang et des morts exagérées.

@@ -186,11 +186,10 @@
         else if (z === 1) { P.px -= 9 * u; P.py -= 6 * u; P.pa = lerp(P.pa, -0.95, u); P.le -= 0.2 * u; P.hx -= 6 * u; }
         else { P.px -= 6 * u; P.py = lerp(P.py, -46, u); P.pa = lerp(P.pa, 0.72, u); P.le += 0.1 * u; P.hy += 8 * u; P.hx -= 5 * u; }
       }
-      if (f.s === 'parade') {                                     // battement : la lame balaie en cercle devant soi, à la hauteur du coup
-        const z = clamp01(f.t / Sim.PARADE), e = clamp01((f.t - Sim.PARADE) / 13), L = f.w ? Sim.WEAPONS[f.w].len : 30, g = [P.px, P.py, P.pa];
-        P.px = lerp(27 + Math.sin(z * 3.1) * 11, g[0], inout(e)); P.py = lerp(-70 - Math.sin(z * 6.2) * 13, g[1], inout(e)); P.pa = lerp(-1.95 + out3(z) * 1.1 + Math.sin(z * 6.2) * 0.35, g[2], inout(e));
-        P.le = lerp(-0.2, P.le, e); P.hx = lerp(-10, P.hx, e); P.ax = lerp(12, P.ax, e); P.bx = -31; P.hd = 0.1; P.qx = -30; P.qy = -76;
-        if (f.bz === 2) { P.py -= 36 * (1 - e); P.pa += 0.45 * (1 - e); P.hd = -0.25; } else if (f.bz === 0) { P.py += 26 * (1 - e); P.pa = lerp(-0.9 + out3(z) * 1.65, g[2], inout(e)); P.hy += 12 * (1 - e); P.le += 0.3 * (1 - e); }
+      if (f.s === 'bloc') {                                      // garde tenue : ramassé derrière la lame dressée, l'autre main en appui dessus
+        const k = f.bq ? f.bq / Sim.BLOC.sortie : 1, z = f.blk > 0 ? f.blk / 16 : 0, m = Math.min(1, Math.abs(f.vx) / 90), q = Math.sin(this.ph), L = f.w ? Sim.WEAPONS[f.w].len : 30, a = -1.22 + [0.16, 0, -0.12][f.st], x = 25 - z * 9, y = [-44, -52, -60][f.st], e = Math.min(L * 0.55, 30);
+        const B = { hy: -43 + z * 3, hx: -5 - z * 5, le: 0.2 - z * 0.24, ax: 24 + q * 9 * m, bx: -27 - q * 9 * m, ay: -Math.max(0, -Math.cos(this.ph)) * 6 * m, by: -Math.max(0, Math.cos(this.ph)) * 6 * m, px: x, py: y, pa: a - z * 0.14, qx: x + Math.cos(a) * e, qy: y + Math.sin(a) * e, hd: 0.12 };
+        for (const n in B) P[n] = lerp(P[n], B[n], k);
       }
       if (f.s === 'aim') { P.px = 38; P.py = -h; P.pa = 0; P.le = -0.08; P.ax = 26; P.bx = -26; P.hy = f.st ? -50 : -34; }
       if (f.s === 'dive') { P.hy = -60; P.le = -0.5; P.ax = 42; P.ay = -8; P.bx = -4; P.by = -42; P.px = 8; P.py = -112; P.pa = -0.9; P.qx = -42; P.qy = -100; P.hd = 0.3; }
@@ -223,7 +222,7 @@
       if (this.look) { P.hd = -0.75; P.le = -0.1; P.px = 24; P.py = -60; P.pa = 0.9; }
       if (this.bow) { P.le = 0.02; P.ax = 15; P.bx = -14; P.hy = -56; P.px = 22; P.py = -56; P.pa = 1.12; P.qx = -8; P.qy = -56; P.hd = 0.16; }
       // Collé à une porte fermée, on se tient droit et en retrait : ni la tête ni le genou ne passent de l'autre côté
-      if (this.mur < 44 && (f.s === 'free' || f.s === 'attack' || f.s === 'parade')) {
+      if (this.mur < 44 && (f.s === 'free' || f.s === 'attack' || f.s === 'bloc')) {
         const tete = P.hx + Math.sin(P.le) * 38, le = Math.min(P.le, 0.12); if (P.le > le) { P.hx += (tete - P.hx - Math.sin(le) * 38) * 0.2; P.le = le; P.hd = Math.max(-0.1, P.hd); }
         const av = Math.max(P.hx + Math.sin(P.le) * 53 + 14, P.ax + 13, P.hx + 16) - this.mur + 2; if (av > 0) for (const n of ['hx', 'ax', 'bx', 'px', 'qx']) P[n] -= Math.min(av, 60);
       }
@@ -242,7 +241,7 @@
       const T = this.target(f, t), near = f.w && Math.abs(f.vx) < 290; this.ph += Math.abs(f.vx) * dt * (near ? 0.047 : 0.03);
       if (!this.pose) { this.pose = T; this.vel = {}; for (const n in T) this.vel[n] = 0; }
       // Ressort à amortissement critique : aucune cassure de vitesse entre deux poses
-      const fast = f.s === 'attack' || f.s === 'throw' || f.s === 'air' || f.s === 'slash' || f.s === 'spec' ? 90 : f.blk > 5 && f.s === 'free' ? 75 : f.s === 'exec' ? 80 : f.s === 'climb' || f.s === 'hang' ? 50 : f.s === 'parade' ? 60 : 0, w0 = fast || (f.s === 'dead' ? 17 : f.s === 'dive' || f.s === 'slide' ? 34 : 24);
+      const fast = f.s === 'attack' || f.s === 'throw' || f.s === 'air' || f.s === 'slash' || f.s === 'spec' ? 90 : f.blk > 5 && f.s === 'free' ? 75 : f.s === 'exec' ? 80 : f.s === 'climb' || f.s === 'hang' ? 50 : f.s === 'bloc' ? 60 : 0, w0 = fast || (f.s === 'dead' ? 17 : f.s === 'dive' || f.s === 'slide' ? 34 : 24);
       for (const n in T) { const w = !fast && (n === 'px' || n === 'py' || n === 'pa') && f.s === 'free' ? 30 : !fast && /^[ab][xy]$/.test(n) && Math.abs(f.vx) > 60 ? 48 : w0, e = this.pose[n] - T[n], k = (this.vel[n] + w * e) * dt, x = Math.exp(-w * dt); this.vel[n] = (this.vel[n] - w * k) * x; this.pose[n] = T[n] + (e + k) * x; }
       if (this.turn === undefined) this.turn = f.f; const vt = dt * (f.s === 'free' ? 11 : 24); this.turn += Math.max(-vt, Math.min(vt, f.f - this.turn));
       this.f = (this.turn < 0 || !this.turn && f.f < 0 ? -1 : 1) * Math.max(0.45, Math.min(1, 0.3 + Math.abs(this.turn)));
@@ -294,7 +293,7 @@
       if (this.arrow) this.lie ? weapon(c, 'fleche', 4, -56, Math.PI * 0.62) : weapon(c, 'fleche', this.back ? -5 : 5, -24, this.back ? 0 : Math.PI);
       if (this.gore) { c.fillStyle = RED; for (const [x, y, r] of [[4, -32, 2.8], [8, -24, 1.8], [0, -20, 2.2], [6, -14, 1.4], [-3, -34, 1.5]]) el(c, x, y, r, r); } c.restore();
       if (cut === 'head') stump(c, sx + 1, sy - 5, 5.5); else { c.save(); c.translate(hx, hy); c.rotate(ha); c.scale(s.vif ? 1.24 : 1.12, s.vif ? 1.24 : 1.12); head(c, s, this.i, this.dead || f.s === 'down', f.s === 'exec' || f.s === 'attack' || f.s === 'air' || f.s === 'slash' || f.s === 'dive'); if (this.gore) { c.fillStyle = RED; el(c, 5, 4, 1.8, 1.4); el(c, 2, 7, 1.1, 1.6); } c.restore(); }
-      if (cut === 'arm' || this.lost.arm) stump(c, sx + 5, sy + 6, 5.5); else { const fr = limb(c, S1[0], S1[1], gx, gy, 25, 1, 10, s.look ? 14.5 : 8, s.look ? 12 : 6.4, s.coat); if (s.survet) { seg(c, S1[0], S1[1], fr[2], fr[3], 2.2, 2, s.trim); seg(c, fr[2], fr[3], fr[0], fr[1], 2, 1.6, s.trim); } if (f.w && f.w !== 'arc') { const L = Sim.WEAPONS[f.w].len / tl, tip = l => wx(fr[0] + Math.cos(P.pa) * l, fr[1] + Math.sin(P.pa) * l); this.tr.push([tip(L), tip(L * 0.35), f.s === 'exec' || f.s === 'spec' && f.w !== 'fleuret' && (Math.abs(f.t - Sim.specOf(f).wu - 3) < 5 || !f.ground) || f.s === 'air' && f.t > 2 || f.s === 'slash' && f.t < 14 || f.blk > 8 || f.s === 'attack' && f.t > Sim.timing(f).wu * 0.6 || f.s === 'parade' && f.t < Sim.PARADE, t]); } else this.tr = [];
+      if (cut === 'arm' || this.lost.arm) stump(c, sx + 5, sy + 6, 5.5); else { const fr = limb(c, S1[0], S1[1], gx, gy, 25, 1, 10, s.look ? 14.5 : 8, s.look ? 12 : 6.4, s.coat); if (s.survet) { seg(c, S1[0], S1[1], fr[2], fr[3], 2.2, 2, s.trim); seg(c, fr[2], fr[3], fr[0], fr[1], 2, 1.6, s.trim); } if (f.w && f.w !== 'arc') { const L = Sim.WEAPONS[f.w].len / tl, tip = l => wx(fr[0] + Math.cos(P.pa) * l, fr[1] + Math.sin(P.pa) * l); this.tr.push([tip(L), tip(L * 0.35), f.s === 'exec' || f.s === 'spec' && f.w !== 'fleuret' && (Math.abs(f.t - Sim.specOf(f).wu - 3) < 5 || !f.ground) || f.s === 'air' && f.t > 2 || f.s === 'slash' && f.t < 14 || f.blk > 8 || f.s === 'attack' && f.t > Sim.timing(f).wu * 0.6, t]); } else this.tr = [];
         if (tl !== 1) { c.save(); c.translate(fr[0], fr[1]); c.scale(1 / tl, 1 / tl); weapon(c, f.w, 0, 0, P.pa, { gore: this.gore, pull: aim ? pull : undefined }); c.restore(); } else weapon(c, f.w, fr[0], fr[1], P.pa, { gore: this.gore, pull: aim ? pull : undefined }); if (duo) farHand(); c.fillStyle = s.glove; el(c, fr[0], fr[1], 4.4, 4.2); }
       c.restore(); c.restore();
       // Contour d'encre, puis liseré de lumière venant du ciel

@@ -3,7 +3,7 @@
 (function (root) {
   'use strict';
   const DT = 1 / 60;
-  const L = 1, R = 2, U = 4, D = 8, A = 16, J = 32;           // bits d'entrée
+  const L = 1, R = 2, U = 4, D = 8, A = 16, J = 32, G = 64;           // bits d'entrée
   const VIEW_W = 1280, HALF = 640;
   const STANCE_H = [34, 64, 94];                               // hauteur de lame : basse, moyenne, haute
   const VIF = 1.3, PETIT = 0.88;                                // Charly (f.q) : vitesse et taille
@@ -76,16 +76,22 @@
   const DOOM = 46, WAVE = { v: 800, life: 62 }, ENCRE = { v: 640, life: 90 };                // tranché mais encore debout ; onde de choc au sol
   const gain = (f, n) => { if (!f.sx) f.sp = Math.min(100, f.sp + n); };
   const FISTS = { wu: 3, act: 6, rec: 9, step: 380, sweep: 20 };
-  const PARADE = 11, PARADE_END = 25;                          // images de parade active, puis durée totale
+  // Garde tenue (bouton maintenu) : arrête de face les coups moyens et hauts. Elle ne couvre ni les jambes (coup bas, glissé) ni le dessus (coup sauté).
+  // On ne court plus, on en sort lentement (sortie), et le coup qui en part s'arme plus tard (lourd). Levée au dernier moment (vif), elle vaut une parade ;
+  // il faut l'avoir laissée baissée un instant (repos), sinon marteler le bouton parerait tout.
+  const BLOC = { vif: 13, sortie: 9, repos: 26, lourd: 8, pas: 110, volte: 14 };
+  const pare = o => o.s === 'bloc' && o.vb === 1 && o.t <= BLOC.vif;
+  const tenue = o => o.s === 'bloc' && o.t > 2 && !o.bq && !!o.w;
   // Temps et portée du coup en cours : fente = plus loin mais plus longue à récupérer ; riposte = immédiate
   function timing(f) {
-    const w = f.w && f.w !== 'arc' ? coup(f) : FISTS, fente = f.k === 1;
-    const el = f.el || 0, plus = f.w ? (fente ? 8 : 0) + 30 * el : 0;       // l'élan au départ du coup porte plus loin, mais on met plus de temps à s'arrêter
+    const w = f.w && f.w !== 'arc' ? coup(f) : FISTS, fente = f.k === 1, recul = f.k === 3;
+    const el = f.el || 0, plus = f.w ? (fente ? 8 : 0) + 30 * el - (recul ? 12 : 0) : 0;       // l'élan au départ du coup porte plus loin, mais on met plus de temps à s'arrêter
     const vite = (n, k) => f.q ? Math.max(2, Math.round(n * k)) : n;        // Charly arme et se replace plus vite que tout le monde
-    return { wu: f.k === 2 ? 1 : vite(w.wu, 0.8) + (fente ? 2 : 0), act: w.act, rec: vite(w.rec, 0.7) + (fente ? 3 : 0) + Math.round(7 * el), step: w.step * ((fente ? 1.15 : 1) + 0.55 * el), sweep: w.sweep, plus, reach: lungeReach(f) + plus };
+    return { wu: f.k === 2 ? 1 : vite(w.wu, 0.8) + (fente ? 2 : 0) + (f.lo ? BLOC.lourd : 0), act: w.act, rec: vite(w.rec, 0.7) + (fente ? 3 : 0) + Math.round(7 * el), step: recul ? -RECUL : w.step * ((fente ? 1.15 : 1) + 0.55 * el), sweep: w.sweep, plus, reach: lungeReach(f) + plus };
   }
   const elan = f => Math.round(Math.max(0, Math.min(1, f.vx * f.f / RUN)) * 100) / 100;   // vitesse vers l'avant, de 0 (arrêt) à 1 (pleine course)
   const RAMASSE = 72, aPortee = (g, f, s) => !s.gone && !s.fly && s.t > 26 && s.w !== 'fleche' && Math.abs(f.x - s.x) < RAMASSE && Math.abs(f.y - s.y) < 70 && cloison(g, f.x, s.x) < 0;   // arme au sol à portée de main
+  const RECUL = 300;                                           // coup en reculant : vitesse de repli
   const CRAN = 10;                                             // images de maintien avant le cran de garde suivant
   const DOS = 32;                                              // images passées de dos après avoir sauté par-dessus l'autre
   const ARROW = 900, AMMO = 6, isBow = f => f.w === 'arc';
@@ -196,7 +202,7 @@
   function mkFighter(i, x) {
     return { i, x, y: 0, vx: 0, vy: 0, f: i ? -1 : 1, st: 1, ground: true, crouch: false,
       s: 'free', t: 0, hit: false, w: ORDER[0], ammo: AMMO, next: 1, upT: 0, downT: 0, lev: 0, raised: false,
-      runT: 0, inv: 0, off: 0, cool: 0, coyote: 0, jbuf: 0, abuf: 0, k: 0, rip: 0, imp: 0, set: 0, vault: 0, over: false, dos: 0, lx: 0, ly: 0, ls: 0, nog: 0, blk: 0, bz: 1, sp: 0, kv: 1, kx: 0, dm: 0, emb: 0, ef: 0, fu: 0, jt: 99, jy: 0, kills: 0, prev: 0, el: 0, q: 0, sx: 0, rm: 0 };
+      runT: 0, inv: 0, off: 0, cool: 0, coyote: 0, jbuf: 0, abuf: 0, k: 0, rip: 0, imp: 0, set: 0, vault: 0, over: false, dos: 0, lx: 0, ly: 0, ls: 0, nog: 0, blk: 0, bz: 1, sp: 0, kv: 1, kx: 0, dm: 0, emb: 0, ef: 0, fu: 0, jt: 99, jy: 0, kills: 0, prev: 0, el: 0, q: 0, sx: 0, rm: 0, vb: 0, bq: 0, gr: 0, bt: 0, lo: 0 };
   }
   // Variantes de soirée : 1 tous au poignard, 2 un seul spécial chacun (jauge pleine au départ, jamais regagnée), 3 lancers uniquement
   const VARIANTES = ['Règles normales', 'Tous au poignard', 'Un seul spécial chacun', 'Lancers uniquement'], JETS = ['sabre', 'fleuret', 'katana', 'poignard', 'deuxmains'];
@@ -260,13 +266,13 @@
     const press = inp & ~f.prev;
     if (press & A) f.abuf = 7;
     if (press & J) f.jbuf = 7;
-    f.prev = (inp & (A | J)) | (f.prev & inp & (U | D));
+    f.prev = (inp & (A | J)) | (f.prev & inp & (U | D | G));
   }
 
   function think(g, f, o, inp, ev) {
     const press = inp & ~f.prev; f.prev = inp;
     f.t++; f.set = f.s === 'free' && !court(f) ? f.set + 1 : 0;               // depuis quand la garde est stable
-    if (f.inv > 0) f.inv--; if (f.cool > 0) f.cool--; if (f.nog > 0) f.nog--; if (f.rip > 0) f.rip--; if (f.blk > 0) f.blk--;
+    if (f.inv > 0) f.inv--; if (f.cool > 0) f.cool--; if (f.nog > 0) f.nog--; if (f.rip > 0) f.rip--; if (f.blk > 0) f.blk--; if (f.gr > 0) f.gr--;
     if (f.s === 'lutte') { f.vx = 0; f.abuf = f.jbuf = 0; if (press & A && g.lu) g.lu.n[f.i]++; return; }   // lames bloquées : on martèle
     if (f.jbuf > 0) f.jbuf--; if (f.abuf > 0) f.abuf--;
     if (press & J) f.jbuf = 7;
@@ -290,6 +296,7 @@
       if (h > 66 && h < 136 && d > -6 && d < 30 && dx !== -side) { f.s = 'hang'; f.t = 0; f.lx = lx; f.ly = ly; f.ls = side; f.f = side; f.vx = f.vy = 0; f.upT = 0; ev('grab', { i: f.i }); return; }
     }
     if (g.v === 3 && !f.w && f.s === 'free' && ++f.rm > 50) { f.rm = 0; f.w = arme(g, f); f.next++; ev('pick', { i: f.i }); }   // lancers uniquement : une autre arme arrive
+    if (f.s === 'free' && inp & G && f.ground && f.w && !isBow(f) && !f.dos && !f.jbuf && !(f.rip && f.abuf)) { const neuf = press & G && !f.gr; free(f); f.s = 'bloc'; f.vb = neuf ? 1 : 0; f.bq = f.bt = 0; ev('guard', { i: f.i }); return; }
     if (f.s === 'free') {
       f.upT = inp & U ? f.upT + 1 : 0; f.downT = inp & D ? f.downT + 1 : 0;
       if (f.ground) {
@@ -334,16 +341,15 @@
         else if (!f.ground && f.w && !isBow(f)) { f.s = 'air'; f.t = 0; f.hit = false; f.vx = f.f * Math.max(AIR[f.w].vx, f.vx * f.f); if (f.vy < 0) f.vy *= 0.45; ev('swing', { i: f.i, w: f.w }); }
         else if (!f.ground) { f.s = 'dive'; f.t = 0; f.hit = false; f.vx = f.f * 600; f.vy = 720; ev('dive', { i: f.i }); }
         else if (canExec(f, o, 150) && cloison(g, f.x, o.x) < 0) execute(g, f, o, ev);
-        else if (f.raised || g.v === 3 && f.w && dx !== -f.f || (inp & U) && o.dos && f.w && !isBow(f)) windThrow(g, f, o, ev);
+        else if (f.raised || g.v === 3 && f.w || (inp & U) && o.dos && f.w && !isBow(f)) windThrow(g, f, o, ev);
         else if (isBow(f)) { f.s = 'aim'; f.t = 0; f.crouch = false; ev('draw', { i: f.i }); }
-        else if (f.w && dx === -f.f && !f.dos) { f.s = 'parade'; f.t = 0; f.bz = !o.ground ? 2 : zone(o); f.crouch = false; ev('guard', { i: f.i }); }
-        else { f.s = 'attack'; f.t = 0; f.hit = false; f.crouch = false; f.el = elan(f); f.k = f.rip ? 2 : f.w && dx === f.f ? 1 : 0; f.rip = 0; ev('swing', { i: f.i, w: f.w, e: f.w && !coup(f).sweep }); }
+        else { f.s = 'attack'; f.t = 0; f.hit = false; f.crouch = false; f.lo = 0; f.el = elan(f); f.k = f.rip ? 2 : f.w && dx === f.f ? 1 : f.w && dx === -f.f && !f.dos ? 3 : 0; f.rip = 0; ev('swing', { i: f.i, w: f.w, e: f.w && !coup(f).sweep }); }
       }
     } else if (f.s === 'attack') {
       const w = timing(f);
       if (f.t <= w.wu) { if (press & U) f.st = Math.min(2, f.st + 1); if (press & D) f.st = Math.max(0, f.st - 1); }   // feinte : changer de ligne pendant l'armé
       const act = f.t > w.wu && f.t <= w.wu + w.act;
-      f.vx = approach(f.vx, act ? f.f * w.step : 0, act ? 200 : 45);
+      f.vx = approach(f.vx, act || f.k === 3 && f.t <= w.wu ? f.f * w.step : 0, act ? 200 : 45);
       if (f.w === 'deuxmains' && f.st === 2 && f.t === w.wu + 3) ev('slam', { i: f.i });
       if (f.t > w.wu + w.act + w.rec) free(f);
     } else if (f.s === 'spec') {
@@ -356,7 +362,7 @@
         if (!f.ground) f.vx = f.f * f.kx;
         if (!f.ground && f.vy > 0 && !f.hit && !o.inv && o.s !== 'dead' && o.s !== 'doom' && croissant(f, o) && cloison(g, f.x, o.x) < 0) {
           f.hit = true;
-          if (o.s === 'parade' && o.t <= PARADE && o.f === -f.f) { ev('parade', { i: o.i, p: parfait(o), x: o.x, y: o.y }); ev('clang', at(f, o)); free(o); gain(o, 30); kill(g, f, o, 'spec', ev, 'katana'); return; }
+          if (pare(o) && o.f === -f.f) { ev('parade', { i: o.i, p: parfait(o), x: o.x, y: o.y }); ev('clang', at(f, o)); free(o); gain(o, 30); kill(g, f, o, 'spec', ev, 'katana'); return; }
           kill(g, o, f, 'spec', ev, 'croissant');
         }
         if (!f.ground) return;
@@ -367,7 +373,7 @@
         const lo = Math.min(x0, f.x) - 24, hi = Math.max(x0, f.x) + 24;
         if (!f.hit && !o.inv && o.s !== 'dead' && o.s !== 'doom' && o.x > lo && o.x < hi && o.y > f.y - 46 && o.y - height(o) < f.y - 46) {   // la lame passe à 46 du sol
           f.hit = true;
-          if (o.s === 'parade' && o.t <= PARADE && o.f === -f.f) { ev('parade', { i: o.i, p: parfait(o), x: o.x, y: o.y }); ev('clang', at(f, o)); free(o); gain(o, 30); kill(g, f, o, 'spec', ev, 'katana'); return; }
+          if (pare(o) && o.f === -f.f) { ev('parade', { i: o.i, p: parfait(o), x: o.x, y: o.y }); ev('clang', at(f, o)); free(o); gain(o, 30); kill(g, f, o, 'spec', ev, 'katana'); return; }
           o.s = 'doom'; o.t = 0; o.dm = DOOM; o.vx = o.vy = 0; o.crouch = o.raised = false; ev('doom', { i: o.i });
         }
       }
@@ -376,7 +382,7 @@
         if (k % 4 === 1) ev('estoc', { i: f.i });
         if (!f.hit && !o.inv && o.s !== 'dead' && o.s !== 'doom' && d > -10 && d < 158 && Math.abs(o.y - f.y) < 60 && cloison(g, f.x, o.x) < 0) {
           f.hit = true;
-          if (o.s === 'parade' && o.t <= PARADE && o.f === -f.f) { ev('parade', { i: o.i, p: parfait(o), x: o.x, y: o.y }); ev('clang', at(f, o)); free(o); gain(o, 30); kill(g, f, o, 'spec', ev, 'fleuret'); return; }
+          if (pare(o) && o.f === -f.f) { ev('parade', { i: o.i, p: parfait(o), x: o.x, y: o.y }); ev('clang', at(f, o)); free(o); gain(o, 30); kill(g, f, o, 'spec', ev, 'fleuret'); return; }
           o.s = 'doom'; o.t = 0; o.dm = Math.max(16, P.act - k); o.vx = o.vy = 0; o.crouch = o.raised = false;
         }
         if (f.hit && o.s === 'doom' && k % 4 === 1) ev('gore', { i: o.i, x: o.x, y: o.y - 40 - (k * 7 % 50), dir: f.f, w: 'fleuret', k });
@@ -386,7 +392,7 @@
         if (k % 9 === 1) ev('swing', { i: f.i, w: 'sabre' });
         if (!f.hit && !o.inv && o.s !== 'dead' && o.s !== 'doom' && d > -70 && d < 104 && Math.abs(o.y - f.y) < 60 && cloison(g, f.x, o.x) < 0) {
           f.hit = true;
-          if (o.s === 'parade' && o.t <= PARADE && o.f === -f.f) { ev('parade', { i: o.i, p: parfait(o), x: o.x, y: o.y }); ev('clang', at(f, o)); free(o); gain(o, 30); kill(g, f, o, 'spec', ev, 'sabre'); return; }
+          if (pare(o) && o.f === -f.f) { ev('parade', { i: o.i, p: parfait(o), x: o.x, y: o.y }); ev('clang', at(f, o)); free(o); gain(o, 30); kill(g, f, o, 'spec', ev, 'sabre'); return; }
           o.s = 'doom'; o.t = 0; o.dm = 32; o.vx = o.vy = 0; o.crouch = o.raised = false; f.t = Math.min(f.t, P.wu + 14);
         }
       }
@@ -399,7 +405,7 @@
         const d = (o.x - f.x) * f.f;
         if (f.t > P.wu + OMBRE && f.t <= P.wu + P.act && !f.hit && !o.inv && o.s !== 'dead' && o.s !== 'doom' && d > -20 && d < 76 && Math.abs(o.y - f.y) < 50) {
           f.hit = true;
-          if (o.s === 'parade' && o.t <= PARADE && o.f === -f.f) { ev('parade', { i: o.i, p: parfait(o), x: o.x, y: o.y }); ev('clang', at(f, o)); free(o); gain(o, 30); kill(g, f, o, 'spec', ev, 'poignard'); return; }
+          if (pare(o) && o.f === -f.f) { ev('parade', { i: o.i, p: parfait(o), x: o.x, y: o.y }); ev('clang', at(f, o)); free(o); gain(o, 30); kill(g, f, o, 'spec', ev, 'poignard'); return; }
           kill(g, o, f, 'spec', ev, 'poignard');
         }
       }
@@ -425,8 +431,17 @@
     } else if (f.s === 'throw') {                              // élan, lâcher, puis accompagnement du bras
       if (f.ground) f.vx = approach(f.vx, f.w ? 0 : f.f * 60, 40);
       if (f.w && f.t >= THROW[f.w].wu) { throwSword(g, f, ev); f.t = 40; } else if (!f.w && f.t > 54) free(f);
-    } else if (f.s === 'parade') {
-      f.vx = approach(f.vx, 0, 40); if (f.t > PARADE_END) free(f);
+    } else if (f.s === 'bloc') {
+      f.vx = approach(f.vx, f.bq ? 0 : dx * BLOC.pas, 45);
+      if (press & U) f.st = Math.min(2, f.st + 1); if (press & D) f.st = Math.max(0, f.st - 1);
+      f.bt = o.s !== 'dead' && (o.x - f.x) * f.f < 0 ? f.bt + 1 : 0; if (f.bt > BLOC.volte) { f.f = -f.f; f.bt = 0; }   // qui passe par-dessus a un instant pour frapper dans le dos
+      if (!f.ground || !f.w) free(f);
+      else if (f.bq) { if (--f.bq === 0) { free(f); f.gr = BLOC.repos; } }
+      else if (f.jbuf) { const j = f.jbuf; free(f); f.jbuf = j; f.gr = BLOC.repos; }
+      else if (f.abuf) {
+        f.abuf = 0; f.gr = BLOC.repos; if (g.v === 3) { free(f); windThrow(g, f, o, ev); return; }
+        f.s = 'attack'; f.t = 0; f.hit = false; f.el = 0; f.k = f.rip ? 2 : 0; f.lo = f.rip ? 0 : 1; f.rip = 0; ev('swing', { i: f.i, w: f.w, e: !coup(f).sweep });
+      } else if (!(inp & G) && f.t > 5) f.bq = BLOC.sortie;
     } else if (f.s === 'aim') {                                // arc : maintenir pour viser, relâcher pour tirer
       f.vx = approach(f.vx, dx * 210, 50); if (dx && contre(g, f, dx)) f.f = dx; else if (o.s !== 'dead') f.f = o.x >= f.x ? 1 : -1;
       if (press & U) f.st = Math.min(2, f.st + 1); if (press & D) f.st = Math.max(0, f.st - 1);
@@ -474,7 +489,7 @@
       if (g.phase !== 'fight' || k < 0 || k % RAIN.gap || n >= RAIN.n) continue;
       const x = rainX(r, n); ev('trait', { x });
       if (o.s === 'dead' || o.s === 'doom' || o.inv) continue;
-      if (o.s === 'parade' && o.t <= PARADE && Math.abs(o.x - r.x) < RAIN.w) { r.own = o.i; r.x = g.p[1 - o.i].x; r.t = 8; gain(o, 30); g.stop = 6; ev('parade', { i: o.i, p: parfait(o), x: o.x, y: o.y }); ev('clang', { x: o.x, y: o.y - 110 }); continue; }
+      if (pare(o) && Math.abs(o.x - r.x) < RAIN.w) { r.own = o.i; r.x = g.p[1 - o.i].x; r.t = 8; gain(o, 30); g.stop = 6; ev('parade', { i: o.i, p: parfait(o), x: o.x, y: o.y }); ev('clang', { x: o.x, y: o.y - 110 }); continue; }
       if (Math.abs(o.x - x) < 24) kill(g, o, g.p[r.own], 'spec', ev, 'arc');
     }
     g.rains = g.rains.filter(r => !r.gone);
@@ -484,7 +499,7 @@
   const cloison = (g, x0, x1) => DOORS.findIndex((D, i) => g.doors[i] < OUVRE && (x0 - D) * (x1 - D) < 0);
   function defonce(g, i, dir, ev) {
     g.doors[i] = OUVRE; ev('porte', { n: i, x: DOORS[i], y: floorAt(DOORS[i]), dir, fort: 1 });
-    for (const o of g.p) { const d = (o.x - DOORS[i]) * dir; if (d > 0 && d < 74 && o.ground && !o.inv && ['free', 'attack', 'parade', 'aim', 'throw'].includes(o.s)) { free(o); o.s = 'stun'; o.t = -8; o.vx = dir * 300; ev('bonk', { x: o.x, y: o.y - 70 }); } }
+    for (const o of g.p) { const d = (o.x - DOORS[i]) * dir; if (d > 0 && d < 74 && o.ground && !o.inv && ['free', 'attack', 'bloc', 'aim', 'throw'].includes(o.s)) { free(o); o.s = 'stun'; o.t = -8; o.vx = dir * 300; ev('bonk', { x: o.x, y: o.y - 70 }); } }
   }
   const LINTEAU = 98;                                          // au-delà, la tête cogne le mur au-dessus de la porte
   function doors(g, px, ev) {
@@ -516,7 +531,7 @@
       w.x = x; w.y = Math.abs(y - w.y) <= 50 ? y : w.y;
       const o = g.p[1 - w.own];
       if (w.hit || o.s === 'dead' || o.s === 'doom' || o.inv || Math.abs(o.x - w.x) > 42 || o.y < w.y - 34 || o.y > w.y + 34) continue;
-      if (o.s === 'parade' && o.t <= PARADE && o.f === -w.d) { w.d = -w.d; w.own = o.i; w.t = 0; gain(o, 30); block(o, 0); g.stop = 6; ev('parade', { i: o.i, p: parfait(o), x: o.x, y: o.y }); ev('clang', { x: o.x + o.f * 40, y: o.y - 30 }); continue; }
+      if (pare(o) && o.f === -w.d) { w.d = -w.d; w.own = o.i; w.t = 0; gain(o, 30); block(o, 0); g.stop = 6; ev('parade', { i: o.i, p: parfait(o), x: o.x, y: o.y }); ev('clang', { x: o.x + o.f * 40, y: o.y - 30 }); continue; }
       w.hit = 1; kill(g, o, g.p[w.own], 'spec', ev, w.encre ? 'encre' : 'deuxmains');
     }
     g.waves = g.waves.filter(w => !w.gone);
@@ -567,7 +582,7 @@
     let min = 0;
     if (face && guarding(l) && guarding(r) && same(l, r))
       min = Math.max(idleReach(l), idleReach(r)) * 0.82;       // lames croisées : on ne passe pas
-    else if (face && [[l, r], [r, l]].some(([p, q]) => guarding(p) && !guarding(q) && q.s === 'free' && q.ground && bladeY(p) > q.y - height(q)))
+    else if (face && [[l, r], [r, l]].some(([p, q]) => guarding(p) && !guarding(q) && (q.s === 'free' || q.s === 'bloc') && q.ground && bladeY(p) > q.y - height(q)))
       min = Math.max(l.w && guarding(l) ? idleReach(l) : 0, guarding(r) ? idleReach(r) : 0) - 2;   // tenu en respect par la pointe
     else if (l.ground && r.ground && l.s !== 'slide' && r.s !== 'slide' && l.s !== 'slash' && r.s !== 'slash' && l.s !== 'spec' && r.s !== 'spec' && l.s !== 'down' && r.s !== 'down' && l.s !== 'pin' && r.s !== 'pin') min = 34;
     if (d < min) {
@@ -624,9 +639,9 @@
       if (down) return f.s === 'air' ? 'kill' : canExec(f, o, 150) ? 'exec' : null;
       // 2. Est-il arrêté ? La même règle vaut pour tous les coups : bonne hauteur, face à l'attaque
       const face = o.f === -f.f || !f.ground;
-      if (o.s === 'parade' && o.t <= PARADE && face) return 'riposte';
+      if (pare(o) && face) return 'riposte';
       const line = f.s === 'attack' ? same(f, o) : zone(f) === zone(o);
-      if (face && line && guards(o)) return 'parry';
+      if (face && (line && guards(o) || tenue(o) && f.s === 'attack' && f.st > 0)) return 'parry';
       if (face && line && armed && engaged(o)) return 'clash';
       return armed && f.s !== 'slide' ? 'kill' : 'knock';
     }
@@ -679,7 +694,7 @@
       if (h === 'riposte') { g.ch = 0; ev('clang', at(f, o)); ev('parade', { i: o.i, p: parfait(o), x: o.x, y: o.y }); g.stop = 6; f.s = 'stun'; f.t = -14; f.vx = -f.f * 120; free(o); o.rip = 32; gain(o, 30); o.st = z; block(o, z); }
       else if (h === 'parry' && choc(g, at(f, o).x, at(f, o).y, ev)) return;
       else if (h === 'parry') {
-        ev('clang', at(f, o)); g.stop = 3; f.vx = -f.f * 330; o.vx = f.f * 260; f.s = 'stun'; f.t = 4; block(o, z); gain(o, 15);
+        ev('clang', at(f, o)); g.stop = 3; f.vx = -f.f * 330; o.vx = f.f * 260; f.s = 'stun'; f.t = 4; block(o, z); gain(o, o.s === 'bloc' ? 5 : 15);
         if (f.w && WEAPONS[f.w].heavy && !WEAPONS[o.w].heavy) { ev('disarm', at(f, o)); drop(g, o, f.f * 260, -700); }
       } else if (h === 'knock') {
         ev('bonk', { x: o.x, y: o.y - 70 }); g.stop = 4;
@@ -763,7 +778,7 @@
         const top = o.y - height(o), T = THROW[s.w] || { r: 2 };
         if (s.y + T.r > top && s.y - T.r < o.y) {
           const dir = s.vx > 0 ? 1 : -1, w = o.w && WEAPONS[o.w], tw = timing(o);
-          const swat = o.w && o.f === -dir && (guards(o) && (w.guardAll || (s.haut ? zone(o) === 2 : Math.abs(bladeY(o) - s.y) < 17)) || o.s === 'parade' && o.t <= PARADE || o.s === 'attack' && o.t <= tw.wu + tw.act);
+          const swat = o.w && o.f === -dir && (guards(o) && (w.guardAll || (s.haut ? zone(o) === 2 : Math.abs(bladeY(o) - s.y) < 17)) || tenue(o) && !s.haut && o.y - s.y > 48 || pare(o) || o.s === 'attack' && o.t <= tw.wu + tw.act);
           if (swat) s.fly = false;
           if (swat) { gain(o, 15); block(o, s.haut || o.y - s.y > 78 ? 2 : o.y - s.y > 48 ? 1 : 0); s.vx = -dir * 260; s.vy = -700; g.stop = 3; ev('clang', { x: s.x, y: s.y }); }
           else if (T.mou) {
@@ -801,9 +816,9 @@
     return h >>> 0;
   }
   charge(0);
-  const Sim = { ARENES, VARIANTES, charge, piege, danger, LAME, MARTEAU, OUVRE, cache, surface, NOIR,
+  const Sim = { ARENES, VARIANTES, G, BLOC, tenue, pare, charge, piege, danger, LAME, MARTEAU, OUVRE, cache, surface, NOIR,
     get carte() { return carte; }, get ZONES() { return ZONES; }, get DOORS() { return DOORS; }, get PIEGES() { return PIEGES; }, get LEDGES() { return LEDGES; }, get FLOORS() { return FLOORS; }, get PLATS() { return PLATS; }, get GOAL() { return GOAL; }, get GATE() { return GATE; }, get WORLD_END() { return WORLD_END; },
     cloison, tient, broche, KATA, ENCRE, specOf, garde, RAIN, rainX, SPEC, DOOM, WAVE, AIR, SLASH, zone, guards, THROW, HANG, CLIMB, EXEC, DT, L, R, U, D, A, J, VIEW_W, HALF, STANCE_H, WEAPONS, ORDER, RUN,
-    VIF, PETIT, LUNE, ouvert, contre, COUPS, coup, elan, court, create, step, clone, checksum, floorAt, timing, PARADE, idleReach, lungeReach, bladeY, height, dirOf, guarding };
+    VIF, PETIT, LUNE, ouvert, contre, COUPS, coup, elan, court, create, step, clone, checksum, floorAt, timing, idleReach, lungeReach, bladeY, height, dirOf, guarding };
   if (typeof module !== 'undefined') module.exports = Sim; else root.Sim = Sim;
 })(typeof window !== 'undefined' ? window : globalThis);

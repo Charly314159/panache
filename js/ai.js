@@ -56,6 +56,7 @@
       if (m & J) return m;
       const v = Math.abs(f.vx), sens = d || Math.sign(f.vx), brake = 20 + v * v / 6000;
       if (m & A && !(f.w && d === -f.f)) { const r = f.w && f.w !== 'arc' ? S.timing({ ...f, el: S.elan(f), k: d === f.f ? 1 : 0 }) : null, far = r ? 30 + r.step * (r.act + 5) / 60 : f.w ? 0 : 70; if (far && !solid(f.x + f.f * far, f.y)) m &= ~A; }
+      if (m & A && f.w && f.w !== 'arc' && d === -f.f && !solid(f.x - f.f * 110, f.y)) m &= ~(L | R);   // pas de coup en reculant au bord du vide
       if (m & S.D && v > 380) for (let q = 40; q < 270; q += 30) if (!solid(f.x + sens * q, f.y)) { m &= ~S.D; break; }
       if (d && !solid(f.x + d * brake, f.y)) {                   // bord : sauter si l'autre rive est atteignable, sinon s'arrêter
         if (d === S.dirOf(this.i) || this.cross === d) { if (hop(d)) return f.prev & J ? put(m, d) & ~J : m | J; }
@@ -109,11 +110,12 @@
       const wave = g.waves.find(w => !w.hit && w.own !== this.i && (f.x - w.x) * w.d > 0 && Math.abs(f.x - w.x) < 190 && w.t > c.lag * 0.6);
       if (o.s !== 'spec') this.sv = 0; else if (!this.sv && (this.sv = 1)) this.dodge = rnd() < c.parry ? (rnd() < 0.5 && f.w && f.w !== 'arc' ? 1 : 2) : 0;
       if (this.dodge && f.s === 'free' && o.s === 'spec' && o.w === 'katana' && o.kv === 2) {   // lune fendue : courir dessous, ou parer la descente
-        const q = o.t - S.KATA[2].wu; if (this.dodge === 2 && q > 2 && q < 40) return to > 0 ? S.R : S.L; if (this.dodge === 1 && q >= 26 && q < 42 && ad < 190) { this.dodge = 0; return S.A | (to > 0 ? S.L : S.R); } }
-      if (this.dodge && f.s === 'free' && (wave ? Math.abs(f.x - wave.x) < 150 : o.s === 'spec' && (o.w === 'katana' && o.kv === 1 && o.t >= S.SPEC.katana.wu - 3 && o.t < S.SPEC.katana.wu + 6 || o.w === 'fleuret' && o.t >= S.SPEC.fleuret.wu - 3 && ad < 190 || o.w === 'sabre' && o.t >= S.SPEC.sabre.wu - 3 && ad < 150 || o.w === 'poignard' && o.t >= S.SPEC.poignard.wu + 9 && ad < 90))) { const k = this.dodge; this.dodge = 0; return k === 1 ? S.A | (to > 0 ? S.L : S.R) : S.J; }
+        const q = o.t - S.KATA[2].wu; if (this.dodge === 2 && q > 2 && q < 40) return to > 0 ? S.R : S.L; if (this.dodge === 1 && q >= 26 && q < 42 && ad < 190) { this.dodge = 0; this.gd = 6; return S.G; } }
+      if (this.dodge && f.s === 'free' && (wave ? Math.abs(f.x - wave.x) < 150 : o.s === 'spec' && (o.w === 'katana' && o.kv === 1 && o.t >= S.SPEC.katana.wu - 3 && o.t < S.SPEC.katana.wu + 6 || o.w === 'fleuret' && o.t >= S.SPEC.fleuret.wu - 3 && ad < 190 || o.w === 'sabre' && o.t >= S.SPEC.sabre.wu - 3 && ad < 150 || o.w === 'poignard' && o.t >= S.SPEC.poignard.wu + 9 && ad < 90))) { const k = this.dodge; this.dodge = 0; if (k === 1) this.gd = 6; return k === 1 ? S.G : S.J; }
       const rain = g.rains.find(r => r.own !== this.i && Math.abs(f.x - r.x) < 190);   // sortir de l'ombre
       if (rain && rain.t === c.lag) this.out = rnd() < c.parry + 0.15;
       if (rain && this.out && rain.t > c.lag && f.s === 'free') { let k = f.x >= rain.x ? 1 : -1; if (S.floorAt(f.x + k * 70) === null) k = -k; return k > 0 ? S.R : S.L; }
+      if (this.gd > 0) { this.gd--; if (f.w && f.w !== 'arc' && f.ground && !f.dos && !f.rip && (f.s === 'free' || f.s === 'bloc')) return S.G; }   // tenir la garde
       if (this.vault > 0) { this.vault--; if (f.ground && this.vault < 30) this.vault = 0; else return (this.vdir > 0 ? S.R : S.L) | S.J; }
       if (this.flee > 0 && f.dos) return (f.f > 0 ? S.R : S.L) | (rnd() < 0.03 ? S.J : 0);
       if (f.s === 'slide' && f.w && f.w !== 'arc' && ad < 190 && rnd() < 0.3) return S.A;   // la glissade devient fauchage
@@ -144,9 +146,9 @@
         if (S.guarding(f) && S.guarding(o) && ad < threat + 6 && !this.rest && rnd() < 0.008) this.par = 1;   // parade d'anticipation
         if (this.push > 0) { this.push--; go = to; }
         if (f.rip > 0 && f.rip < 32 - c.lag * 0.55 && ad < reach + 10) return S.A;                            // riposte
-        if (this.par > 0 && --this.par === 0 && f.w && f.s === 'free') { this.rest = 10; return S.A | (to > 0 ? S.L : S.R); }
+        if (this.par > 0 && --this.par === 0 && f.w && f.s === 'free') { this.rest = 10; this.gd = 7; return S.G; }
         // Lire l'attaque adverse, après un temps de réaction
-        if ((o.s === 'attack' && o.w) || o.s === 'aim') { if (++this.seen === 1 && rnd() < c.parry) { if (o.s === 'attack' && ad < threat + 40 && rnd() < c.para) this.par = 1 + (rnd() * 3 | 0); else this.want = o.st; } } else this.seen = 0;
+        if ((o.s === 'attack' && o.w) || o.s === 'aim') { if (++this.seen === 1 && rnd() < c.parry) { if (o.s === 'attack' && f.w && f.w !== 'arc' && rnd() < 0.2) this.gd = 14 + rnd() * 18 | 0; else if (o.s === 'attack' && ad < threat + 40 && rnd() < c.para) this.par = 1 + (rnd() * 3 | 0); else this.want = o.st; } } else this.seen = 0;
         // Coup sauté : garde haute. Glissade : garde basse. Sinon parade.
         const z = ad < 300 && (o.s === 'air' || o.s === 'dive' || !o.ground && o.vx * d < 0) ? 2 : ad < 300 && (o.s === 'slide' || o.s === 'slash') ? 0 : -1;
         if (z < 0) this.sz = 0; else if ((this.sz = (this.sz || 0) + 1) === 1 && rnd() < c.parry) { this.want = z; this.wait = 24; this.tap = 0; if (rnd() < 0.2) this.par = 2; }
@@ -154,16 +156,17 @@
           this.wait = c.react + rnd() * 26 | 0;
           this.careful = rnd() < 0.62 + c.parry * 0.42;
           this.want = devine();
+          if (o.s === 'bloc' && o.t > c.lag) { if (rnd() < 0.25 + c.parry * 0.7) this.want = 0; else if (rnd() < 0.4 && ad > 90) this.jump = 14; }   // il tient sa garde : passer dessous ou dessus
         }
         // Tenir la pointe : il fonce droit dessus, on garde la lame tendue sur une autre ligne. À lui de prendre la même garde, de sauter ou de s'arrêter
         const fonce = o.s === 'free' && o.ground && !o.crouch && (o.vx * d < -90 || o.imp > 0) && ad < 340;
         if (!fonce) { this.pal = 0; this.pv = 0; } else if (!this.pv && S.guarding(f) && ad > S.idleReach(f)) { this.pv = 1; if (rnd() < c.pal) { this.pal = 60; if (f.st === o.st) this.want = f.st === 1 ? (rnd() < 0.5 ? 0 : 2) : 1; else this.want = f.st; } }
         if (this.pal > 0 && S.guarding(f)) { this.pal--; if (this.tap > 0) this.tap--; else if (f.st !== this.want) { this.tap = 5; return f.st < this.want ? S.U : S.D; } return 0; }
-        const open = !S.guarding(o) || Math.abs(S.bladeY(f) - S.bladeY(o)) > 17;
+        const open = o.s === 'bloc' && o.t > c.lag && c.parry > 0.2 ? f.st === 0 : !S.guarding(o) || Math.abs(S.bladeY(f) - S.bladeY(o)) > 17;
         if (f.s === 'free' && f.ground && f.w && f.w !== 'arc' && o.s === 'attack' && o.w && o.w !== 'arc' && ad < reach + 8 && o.t > S.timing(o).wu + S.timing(o).act - late && rnd() < c.punit) { this.rest = c.react; return S.A; }   // il a frappé dans le vide
         if (f.s === 'free' && f.ground && f.w && f.w !== 'arc' && !this.rest && ad < reach + 4 && !open && rnd() < c.feinte * 0.12) { this.fe = 8; return 0; }
         if (f.s === 'free' && f.ground && !this.rest && ad < reach + c.port && open && rnd() < c.aggr * 3) {
-          if (c.arme) { this.pre = c.arme; return 0; } m |= S.A; if (ad < reach - 8) go = 0; this.rest = c.react + 6; }
+          if (c.arme) { this.pre = c.arme; return 0; } m |= S.A; if (ad < reach - 8) go = ad < reach - 45 && rnd() < 0.35 ? -to : 0; this.rest = c.react + 6; }
         if (!f.ground && f.vy > -200 && ad < 230 && ad > 60 && rnd() < 0.16) m |= S.A;
         if (!f.ground && f.w && f.w !== 'arc' && Math.abs(f.vy) < 260 && ad > 290 && ad < 480 && rnd() < 0.03 * c.ruse) m |= S.A | S.U;
         if (f.ground && ad > 130 && rnd() < c.wild) this.jump = 14;

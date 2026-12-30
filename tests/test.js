@@ -42,7 +42,7 @@ T('coups et gardes : sauté, glissé et au sol tuent, sauf à la bonne hauteur',
 });
 function g0(r) { return r.g.p[1].blk > 0 || !r.g.p[1].w; }          // le défenseur fait bien un geste de parade
 T('parade active : arrête coup sauté, glissé et au sol, puis la riposte tue', () => {
-  for (const kind of ['saut', 'glisse', 'sol']) for (const w of melee) { let ok = false; for (let k = 0; k < 40 && !ok; k++) { const r = essai(kind, w, kind === 'saut' ? 0 : 2, i => i === k ? S.R | S.A : 0); if (!r.e.includes('parade')) continue; run(r.g, 8); run(r.g, 1, 0, S.A); run(r.g, 16); ok = r.g.p[0].s === 'dead'; } assert(ok, kind + ' ' + w); }
+  for (const kind of ['saut', 'glisse', 'sol']) for (const w of melee) { let ok = false; for (let k = 0; k < 40 && !ok; k++) { const r = essai(kind, w, kind === 'saut' ? 0 : 2, i => i === k ? S.G : 0); if (!r.e.includes('parade')) continue; run(r.g, 8); run(r.g, 1, 0, S.A); run(r.g, 16); ok = r.g.p[0].s === 'dead'; } assert(ok, kind + ' ' + w); }
 });
 T('esquives : on saute une attaque glissée, on glisse sous une attaque sautée', () => {
   let a = 0, b = 0; for (let k = 0; k < 24; k++) { if (!essai('glisse', 'sabre', 1, i => i >= k ? S.J : 0).dead) a++; }
@@ -54,7 +54,7 @@ const spe = (w, d, def = () => 0, b = {}) => { const g = ready(d, { w, sp: 100 }
 T('coups spéciaux : passent toutes les gardes, se sautent, se renvoient par une parade', () => {
   for (const w of ['katana', 'deuxmains']) {
     for (const st of [0, 1, 2]) for (const d of [180, 300, 450]) { const r = spe(w, d, undefined, { st }); assert(r.e.includes('spec1'), [w, st, d, r.e] + ''); assert(r.g.p[0].sp < 100); }
-    let saut = 0, par = 0; for (let k = 0; k < 90; k++) { if (!spe(w, 380, i => i >= k && i < k + 20 ? S.J : 0).e.includes('spec1')) saut++; const r = spe(w, 380, i => i === k ? S.R | S.A : 0); if (r.e.includes('spec0')) par++; }
+    let saut = 0, par = 0; for (let k = 0; k < 90; k++) { if (!spe(w, 380, i => i >= k && i < k + 20 ? S.J : 0).e.includes('spec1')) saut++; const r = spe(w, 380, i => i === k ? S.G : 0); if (r.e.includes('spec0')) par++; }
     console.log(`    ${w} : images qui sauvent, saut ${saut}, parade ${par}`); assert(saut >= 8 && par >= 6);
     assert(spe(w, 120, i => i === 2 ? S.L | S.A : 0, { w: 'fleuret', st: 0 }).g.p[0].s === 'dead', w + ' : interrompu pendant l’élan');
   }
@@ -65,7 +65,7 @@ T('coups spéciaux : passent toutes les gardes, se sautent, se renvoient par une
 T('Mille piqûres et Averse noire : passent les gardes, s’évitent, se renvoient', () => {
   for (const [w, D] of [['fleuret', [120, 220, 330]], ['arc', [200, 380, 550]]]) {
     for (const st of [0, 1, 2]) for (const d of D) { const r = spe(w, d, undefined, { st }); assert(r.e.includes('spec1'), [w, st, d, r.e] + ''); }
-    let fuite = 0, saut = 0, par = 0; for (let k = 0; k < 90; k++) { if (!spe(w, D[1], i => i >= k ? S.R : 0).e.includes('spec1')) fuite++; if (!spe(w, D[1], i => i >= k && i < k + 34 ? S.J | S.L : 0).e.includes('spec1')) saut++; if (spe(w, D[1], i => i === k ? S.R | S.A : 0).e.includes('spec0')) par++; }
+    let fuite = 0, saut = 0, par = 0; for (let k = 0; k < 90; k++) { if (!spe(w, D[1], i => i >= k ? S.R : 0).e.includes('spec1')) fuite++; if (!spe(w, D[1], i => i >= k && i < k + 34 ? S.J | S.L : 0).e.includes('spec1')) saut++; if (spe(w, D[1], i => i === k ? S.G : 0).e.includes('spec0')) par++; }
     console.log(`    ${w} : images qui sauvent, fuite ${fuite}, saut avant ${saut}, parade renvoyée ${par}`); assert(par >= 6 && fuite + saut >= 12, w);
     assert(spe(w, 120, i => i === 2 ? S.L | S.A : 0, { w: 'fleuret', st: 0 }).g.p[0].s === 'dead', w + ' : interrompu');
   }
@@ -74,7 +74,7 @@ T('Mille piqûres et Averse noire : passent les gardes, s’évitent, se renvoie
 T('Moulinet rouge et Dans ton ombre : passent les gardes, s’évitent, se renvoient', () => {
   for (const [w, D] of [['sabre', [120, 200, 320]], ['poignard', [150, 300, 500]]]) {
     for (const st of [0, 1, 2]) for (const d of D) { const r = spe(w, d, undefined, { st }); assert(r.e.includes('spec1'), [w, st, d, r.e] + ''); if (w === 'sabre') assert.equal(r.e.filter(x => x === 'membre').length, 2); }
-    let saut = 0, fuite = 0, par = 0; for (let k = 0; k < 90; k++) { if (!spe(w, D[1], i => i >= k && i < k + 20 ? S.J : 0).e.includes('spec1')) saut++; if (!spe(w, D[1], i => i >= k ? S.R : 0).e.includes('spec1')) fuite++; if ([S.L, S.R].some(q => spe(w, D[1], i => i === k ? q | S.A : 0).e.includes('spec0'))) par++; }
+    let saut = 0, fuite = 0, par = 0; for (let k = 0; k < 90; k++) { if (!spe(w, D[1], i => i >= k && i < k + 20 ? S.J : 0).e.includes('spec1')) saut++; if (!spe(w, D[1], i => i >= k ? S.R : 0).e.includes('spec1')) fuite++; if (spe(w, D[1], i => i === k ? S.G : 0).e.includes("spec0")) par++; }
     console.log(`    ${w} : images qui sauvent, saut ${saut}, fuite ${fuite}, parade renvoyée ${par}`); assert(par >= 6 && saut >= 8, w);
     assert(spe(w, 120, i => i === 2 ? S.L | S.A : 0, { w: 'fleuret', st: 0 }).g.p[0].s === 'dead', w + ' : interrompu');
   }
@@ -105,7 +105,7 @@ T('en pleine course la garde ne compte pas : même garde, on s’empale ; et la 
 });
 T('passer au-dessus (saut) ou au-dessous (accroupi) : pas d’empalement', () => { for (const st of [0, 1, 2]) { const r = walk(230, { st: 2 }, { st }, i => i < 28 ? S.R | S.J : 0, 50); assert(!r.e.includes('empale'), 'saut ' + st); } for (const st of [1, 2]) { const r = walk(190, { st: 0 }, { st }, S.R | S.D, 90); assert(!r.e.includes('empale'), 'accroupi ' + st); } });
 T('même garde : les lames se bloquent, pas d’empalement ; immobile : aucun risque', () => { let g = ready(170); run(g, 60, S.R); assert.notEqual(g.p[0].s, 'dead'); g = ready(80, { st: 2 }, { st: 0 }); run(g, 60); assert(g.p.every(p => p.s !== 'dead')); });
-T('parade (arrière + attaque) puis riposte mortelle', () => { const g = ready(130, { st: 2 }, { st: 0 }); const e = []; run(g, 1, S.A, S.R | S.A, t => e.push(t)); run(g, 12, 0, 0, t => e.push(t)); assert(e.includes('parade')); assert.equal(g.p[1].s, 'free'); run(g, 1, 0, S.A); run(g, 14); assert.equal(g.p[0].s, 'dead'); });
+T('parade (garde levée à temps) puis riposte mortelle', () => { const g = ready(130, { st: 2 }, { st: 0 }); const e = []; run(g, 1, S.A, S.G, t => e.push(t)); run(g, 12, 0, 0, t => e.push(t)); assert(e.includes('parade')); assert.equal(g.p[1].s, 'free'); run(g, 1, 0, S.A); run(g, 14); assert.equal(g.p[0].s, 'dead'); });
 const maxi = (w, inp) => { let m = 0; for (let d = 100; d < 320; d += 4) { const g = ready(d, { w, st: 1 }, { st: 0, w: null }); run(g, 1, S.A | inp); run(g, 26); if (g.p[1].s === 'dead') m = d; } return m; };
 T('portées des estocs : la fente allonge chaque arme, le fleuret dépasse sabre et poignard', () => { const R = {}; for (const w of ['sabre', 'fleuret', 'katana', 'poignard', 'deuxmains']) { R[w] = [maxi(w, 0), maxi(w, S.R)]; assert(R[w][1] > R[w][0], w); } console.log('    portée [normale, fente] ' + JSON.stringify(R)); assert(R.fleuret[0] > R.sabre[0] && R.sabre[0] > R.poignard[0]); });
 T('feinte : changer de ligne pendant l’armé trompe la garde', () => { const g = ready(130, { w: 'deuxmains', st: 1 }, { st: 1 }); run(g, 1, S.A); run(g, 5); run(g, 1, S.U); run(g, 25); assert.equal(g.p[1].s, 'dead'); });
@@ -130,7 +130,7 @@ T('lancers : chaque arme tue à 350 px, les tournoyantes décapitent et restent 
 const shot = (b, hold = 0) => { const g = ready(400, { w: 'arc', st: 1 }, b); run(g, 1, S.A, hold); run(g, 60, 0, hold); return g.p[1].s === 'dead'; };
 T('arc : tue à distance, paré à la bonne hauteur, dévié partout au katana', () => { assert(shot({ st: 0 })); assert(!shot({ st: 1 })); assert(!shot({ st: 0, w: 'katana' })); });
 T('flèche : le temps de la voir partir et de réagir, en garde ou en parade, même de loin', () => {
-  for (const d of [300, 400, 550]) { const ok = [[], []]; for (let k = 0; k < 50; k++) for (const m of [0, 1]) { const g = ready(d, { w: 'arc', st: 1 }, { st: 0 }); run(g, 30, S.A); run(g, 1); let hit = false; for (let i = 0; i < 60; i++) { S.step(g, 0, i === k ? (m ? S.R | S.A : S.U) : 0); hit = hit || g.p[1].s === 'dead'; } if (!hit) ok[m].push(k); }
+  for (const d of [300, 400, 550]) { const ok = [[], []]; for (let k = 0; k < 50; k++) for (const m of [0, 1]) { const g = ready(d, { w: 'arc', st: 1 }, { st: 0 }); run(g, 30, S.A); run(g, 1); let hit = false; for (let i = 0; i < 60; i++) { S.step(g, 0, i === k ? (m ? S.G : S.U) : 0); hit = hit || g.p[1].s === 'dead'; } if (!hit) ok[m].push(k); }
     console.log(`    à ${d} px, dernière image qui sauve : garde ${Math.max(...ok[0])}, parade ${Math.max(...ok[1])}`); assert(Math.max(...ok[0]) >= 12 && Math.max(...ok[1]) >= 12); }
 });
 const kata = (st, d, def = () => 0, b = {}, a = {}) => { const g = ready(d, { w: 'katana', sp: 100, st, ...a }, { w: 'katana', st: 1, ...b }), e = []; g.kat = 1; for (let i = 0; i < 150; i++) { S.step(g, i ? 0 : S.A | S.J, def(i, g), (t, x) => e.push(t === 'kill' ? x.how + x.i + (x.cut || '') : t)); if (g.p.some(p => p.s === 'dead')) break; } return { g, e }; };
@@ -138,7 +138,7 @@ const mort = (r, i) => r.e.some(x => x.startsWith('spec' + i));
 T('katana du mode manga : trois spéciaux selon la garde, chacun avec sa réponse', () => {
   for (const kv of [0, 1, 2]) {
     for (const st of [0, 1, 2]) for (const d of [180, 300, 430]) { const r = kata(kv, d, undefined, { st }); assert.equal(r.g.p[0].kv, kv); assert(mort(r, 1), [kv, st, d, r.e] + ''); }
-    let saut = 0, par = 0, sous = 0; for (let k = 0; k < 90; k++) { if (!mort(kata(kv, 380, i => i >= k && i < k + 20 ? S.J : 0), 1)) saut++; if (mort(kata(kv, 380, i => i === k ? S.R | S.A : 0), 0) || kv === 0 && kata(kv, 380, i => i === k ? S.R | S.A : 0).e.includes('parade')) par++; if (!mort(kata(kv, 380, i => i >= k ? S.L : 0), 1)) sous++; }
+    let saut = 0, par = 0, sous = 0; for (let k = 0; k < 90; k++) { if (!mort(kata(kv, 380, i => i >= k && i < k + 20 ? S.J : 0), 1)) saut++; if (mort(kata(kv, 380, i => i === k ? S.G : 0), 0) || kv === 0 && kata(kv, 380, i => i === k ? S.G : 0).e.includes('parade')) par++; if (!mort(kata(kv, 380, i => i >= k ? S.L : 0), 1)) sous++; }
     console.log(`    garde ${kv} : images qui sauvent, saut ${saut}, parade ${par}, course dessous ${sous}`); assert(par >= 6); assert(kv === 2 ? sous >= 5 : saut >= 8);
     assert(kata(kv, 120, i => i === 2 ? S.L | S.A : 0, { w: 'fleuret', st: 0 }).g.p[0].s === 'dead', 'interrompu pendant l’élan');
   }
@@ -181,7 +181,7 @@ T('pièges : prévisibles, jamais sur le point d’apparition, et symétriques',
 T('arènes : une copie de l’état rejoue à l’identique', () => {
   for (let c = 0; c < S.ARENES.length; c++) { const g = S.create(c % 2 === 0, c), a = [new AI(0, 'normal'), new AI(1, 'normal')], M = []; for (let i = 0; i < 1500; i++) { const m = a.map(x => x.think(g)); M.push(m); S.step(g, ...m); } const h = S.create(c % 2 === 0, c); S.create(false, (c + 1) % S.ARENES.length); let k = h; for (const m of M) { S.step(k, ...m); k = S.clone(k); } assert.equal(S.checksum(k), S.checksum(g), S.ARENES[c].id); }
 });
-T('parade parfaite : au dernier moment, la jauge monte davantage', () => { const J = {}; for (let k = 0; k < 40; k++) { const g = ready(130, { w: 'sabre', st: 1 }, { w: 'sabre', st: 0 }); let p; for (let i = 0; i < 45; i++) S.step(g, i ? 0 : S.A, i === k ? S.R | S.A : 0, (t, d) => { if (t === 'parade') p = d.p; }); if (p !== undefined) J[p] = g.p[1].sp; } assert(J[1] > J[0] && J[0] > 0, JSON.stringify(J)); });
+T('parade parfaite : au dernier moment, la jauge monte davantage', () => { const J = {}; for (let k = 0; k < 40; k++) { const g = ready(130, { w: 'sabre', st: 1 }, { w: 'sabre', st: 0 }); let p; for (let i = 0; i < 45; i++) S.step(g, i ? 0 : S.A, i === k ? S.G : 0, (t, d) => { if (t === 'parade') p = d.p; }); if (p !== undefined) J[p] = g.p[1].sp; } assert(J[1] > J[0] && J[0] > 0, JSON.stringify(J)); });
 T('tournoi : de 2 à 16 joueurs, un seul champion, personne n’est oublié', () => {
   for (let n = 2; n <= 16; n++) for (let k = 0; k < 30; k++) { const q = Array.from({ length: n }, (_, i) => ({ nom: 'J' + i })); let t = SO.tournoi(q, 1), c = 0, p; const vu = new Set(); while ((p = SO.prochain(t))) { vu.add(p.a).add(p.b); assert(p.a !== p.b && ++c < 40); t = JSON.parse(JSON.stringify(t)); SO.resultat(t, Math.random() < 0.5 ? 0 : 1); } assert(c === n - 1 && vu.size === n && t.champion >= 0);
     t = SO.roi(q, 1); c = 0; while ((p = SO.prochain(t))) { assert(p.a !== p.b && ++c <= n * 2 + 1); SO.resultat(t, Math.random() < 0.5 ? 0 : 1); } assert(t.v[t.champion] === 3 && new Set(t.file).size === n); }
@@ -262,6 +262,21 @@ T('Charly : plus rapide que tous les autres avec chaque arme, plus petit, et pr�
   for (const w in S.COUPS) for (const st of [0, 1, 2]) { const a = S.timing({ w, st, k: 0, q: 1 }), b = S.timing({ w, st, k: 0, q: 0 }); assert(a.wu <= b.wu && a.rec < b.rec); }
   const g = S.create(); g.p[0].q = 1; assert(S.height(g.p[0]) < S.height(g.p[1])); assert.equal(S.clone(g).p[0].q, 1);
 });
+T('garde tenue : arrête moyen et haut, percée par le bas, la glissade et le saut', () => {
+  for (const w of ['sabre', 'fleuret', 'katana', 'poignard', 'deuxmains']) {
+    for (const st of [0, 1, 2]) { const g = ready(130, { w, st }, { w: 'sabre', st: 1 }); run(g, 30, 0, S.G); run(g, 1, S.A, S.G); run(g, 30, 0, S.G); assert.equal(g.p[1].s === 'dead', st === 0, w + ' garde ' + st); }
+    for (const kind of ['saut', 'glisse']) { const r = essai(kind, w, 1, (i, g) => { g.p[1].vb = 0; return S.G; });   // tenue depuis longtemps : plus de parade
+      assert.equal(r.g.p[1].s, 'dead', kind + ' ' + w); }
+  }
+});
+T('garde tenue : ni course, ni parade en martelant, et le coup part plus tard', () => {
+  let g = ready(600); run(g, 60, S.R | S.G); assert(Math.abs(g.p[0].vx) <= S.BLOC.pas);
+  const depart = tenu => { const g = ready(135, { w: 'sabre', st: 2 }, { st: 0, w: null }); run(g, 30, tenu ? S.G : 0); let n = 0; run(g, 1, S.A); while (g.p[1].s === 'free' && n++ < 60) run(g, 1); return n; }; assert(depart(1) >= depart(0) + 6, depart(1) + ' ' + depart(0));
+  let par = 0; for (let k = 0; k < 24; k++) { const g = ready(130, { st: 0 }, { st: 2 }), e = []; for (let i = 0; i < 40 + k; i++) S.step(g, 0, i % 8 < 4 ? S.G : 0); for (let i = 0; i < 30; i++) S.step(g, i ? 0 : S.A, (i + k) % 8 < 4 ? S.G : 0, t => e.push(t)); if (e.includes('parade')) par++; } assert(par <= 8, 'martelée : ' + par);
+});
+T('coup en reculant : il touche, et on finit plus loin', () => {
+  for (const w of ['sabre', 'fleuret', 'katana', 'poignard', 'deuxmains']) { const g = ready(100, { w, st: 1 }, { w: null }), x = g.p[0].x; run(g, 1, S.L | S.A); run(g, 40, S.L); assert.equal(g.p[1].s, 'dead', w); assert(g.p[0].x < x - 25, w + ' ' + (g.p[0].x - x)); }
+});
 const F = require('../js/film.js'), E = require('../js/ecole.js');
 T('variantes : poignards, un seul spécial, lancers uniquement', () => {
   const partie = (v, kat, n = 5000) => { const g = S.create(kat, 0, v), ia = [new AI(0, 'normal'), new AI(1, 'normal')], h = {}, w = new Set(); let sp = [0, 0]; for (let i = 0; i < n && g.phase !== 'over'; i++) { S.step(g, ia[0].think(g), ia[1].think(g), (t, d) => { if (t === 'kill') h[d.how] = (h[d.how] || 0) + 1; if (t === 'spec') sp[d.i]++; }); for (const f of g.p) if (f.w) w.add(f.w); } return { g, h, w, sp }; };
@@ -279,8 +294,8 @@ T('ralenti : la dernière mort du perdant est rejouée à l’identique, en loca
 T('entraînement : chaque leçon se réussit, et rater ne bloque rien', () => {
   const { L: G, R: D, U: H, D: B, A, J } = S; for (const kat of [false, true]) {
     const e = new E(kat, 0); let n = 0; const vers = (f, z, i) => f.st === z || i % 8 > 1 ? 0 : f.st < z ? H : B;
-    const joue = [(a, b, i) => b.st === [1, 2, 0][e.k % 3] && i > 40 ? a.st === b.st ? vers(a, b.st === 1 ? 2 : 1, i) : b.x - a.x > 132 ? (i % 6 < 2 ? D : 0) : i % 20 === 0 ? A : 0 : 0, (a, b, i) => vers(a, b.st, i), (a, b) => b.s === 'attack' && b.t === 2 ? G | A : 0, () => 0, (a, b, i) => a.raised ? i % 10 ? H : H | A : H, (a, b, i) => i === 30 ? A | J : 0];
+    const joue = [(a, b, i) => b.st === [1, 2, 0][e.k % 3] && i > 40 ? a.st === b.st ? vers(a, b.st === 1 ? 2 : 1, i) : b.x - a.x > 132 ? (i % 6 < 2 ? D : 0) : i % 20 === 0 ? A : 0 : 0, (a, b, i) => vers(a, b.st, i), () => S.G, (a, b, i) => a.st ? vers(a, 0, i) : b.x - a.x > 132 ? (i % 6 < 2 ? D : 0) : i % 20 === 0 ? A : 0, (a, b) => b.s === 'attack' && b.t === 2 ? S.G : 0, () => 0, (a, b, i) => a.raised ? i % 10 ? H : H | A : H, (a, b, i) => i === 30 ? A | J : 0];
     for (let l = 0; l < joue.length; l++) { let i = 0; while (e.l === l && i++ < 4000) { const [a, b] = e.g.p; e.pas(joue[l](a, b, e.n), () => {}); } assert.equal(e.l, l + 1, 'leçon ' + (l + 1) + (kat ? ' katana' : '')); n += i; }
-    for (let i = 0; i < 600; i++) e.pas(i % 30 ? D : D | A, () => {}); assert.equal(e.l, 6);
+    for (let i = 0; i < 600; i++) e.pas(i % 30 ? D : D | A, () => {}); assert.equal(e.l, 8);
   }
 });

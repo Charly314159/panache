@@ -3,8 +3,8 @@
   'use strict';
   const S = Sim, keys = new Set();
   const MAP = [
-    { KeyA: S.L, KeyD: S.R, KeyW: S.U, KeyS: S.D, KeyF: S.A, KeyG: S.J, Space: S.J },
-    { ArrowLeft: S.L, ArrowRight: S.R, ArrowUp: S.U, ArrowDown: S.D, KeyK: S.A, KeyL: S.J, Numpad1: S.A, Numpad2: S.J }
+    { KeyA: S.L, KeyD: S.R, KeyW: S.U, KeyS: S.D, KeyF: S.A, KeyG: S.J, KeyH: S.G, Space: S.J },
+    { ArrowLeft: S.L, ArrowRight: S.R, ArrowUp: S.U, ArrowDown: S.D, KeyK: S.A, KeyL: S.J, Semicolon: S.G, Numpad1: S.A, Numpad2: S.J, Numpad3: S.G }
   ];
   const Input = { swap: false, onmenu: null };
   addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') return; keys.add(e.code); if (Input.playing && (MAP[0][e.code] || MAP[1][e.code])) e.preventDefault(); });
@@ -18,7 +18,7 @@
     if (p.mapping !== 'standard' && p.axes.length >= 8) { if (Math.abs(ax(6)) > 0.5) x = ax(6); if (Math.abs(ax(7)) > 0.5) y = ax(7); }   // croix directionnelle sous Linux
     if (x < -0.4 || b(14)) m |= S.L; if (x > 0.4 || b(15)) m |= S.R;
     if (b(12) || y < -0.55 && Math.abs(y) > Math.abs(x) * 0.8) m |= S.U; if (b(13) || y > 0.55 && Math.abs(y) > Math.abs(x) * 0.8) m |= S.D;
-    if (b(2) || b(1) || b(5) || b(7)) m |= S.A; if (b(0) || b(3) || b(4)) m |= S.J; return m;
+    if (b(2) || b(1) || b(5) || b(7)) m |= S.A; if (b(0) || b(3) || b(4)) m |= S.J; if (p.mapping === 'standard' ? b(6) : ax(2) > 0.5) m |= S.G; return m;
   }
   const clean = m => (m & 3) === 3 ? m & ~3 : m;              // gauche + droite s'annulent
   Input.count = () => pads().length;

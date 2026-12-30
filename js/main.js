@@ -59,11 +59,12 @@
   function projette() {
     const x = film && film.extrait(1 - g.winner); film = null; if (!x) return false;
     const garde = { ...R }; for (const k of ['cv', 'c', 'q', 'k', 'n', 'sd', 'sj', 'mal', 'bon', 'doux', 'essais', 'oublis']) delete garde[k];
-    F = { ...x, garde, fauche: World.fauche, acc: 0, old: null, t: 0, z: 0, fx: null, mot: '' }; R.reset(); R.demo = true; $('film').querySelector('b')[esc] = ''; $('film').hidden = false; show(''); return true;
+    F = { ...x, debut: performance.now(), garde, fauche: World.fauche, acc: 0, old: null, t: 0, z: 0, fx: null, mot: '' }; R.reset(); R.demo = true; $('film').querySelector('b')[esc] = ''; $('film').hidden = false; show(''); return true;
   }
   function coupe() { if (!F) return; Object.assign(R, F.garde); World.fauche = F.fauche; F = null; $('film').hidden = true; $('scene').style.transform = ''; }
   const passe = () => { if (F && F.t > 0.6) { coupe(); over(); } };
   function defile(dt) {
+    if (performance.now() - F.debut > 9000) { coupe(); over(); return; }   // ordinateur lent : ne pas faire attendre
     F.t += dt / 1000; const d = F.n - F.k, v = d < -24 ? 0.6 : d < 16 ? 0.24 : 0.55; F.acc += dt * v;
     while (F.acc >= STEP) {
       F.acc -= STEP; F.old = snap(F.g); Sim.step(F.g, F.a[F.n] | 0, F.b[F.n] | 0, (n, e) => { if (n === 'win') return; R.event(n, e, F.g); if (n !== 'spawn') Sound.play(n, e); if (n === 'kill' && e.i === 1 - g.winner) { const m = R.txt[R.txt.length - 1]; $('film').querySelector('b')[esc] = m ? m.s : ''; } });
