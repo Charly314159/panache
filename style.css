@@ -1,0 +1,70 @@
+@font-face{font-family:"Grenze Gotisch";src:url(fonts/titre.woff2)}
+@font-face{font-family:"Alegreya Sans";font-weight:500;src:url(fonts/texte.woff2)}
+@font-face{font-family:"Alegreya Sans";font-weight:700;src:url(fonts/gras.woff2)}
+:root{color-scheme:dark;--ink:#0e0c10;--paper:#f2ebdd;--gold:#f2ebdd;--red:#a00d19}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--ink);color:var(--paper);font:500 18px/1.4 "Alegreya Sans",system-ui,sans-serif;overflow:hidden}
+main{height:100%;display:grid;place-items:center;position:relative}
+#scene{position:relative;width:min(100vw,177.78vh);aspect-ratio:16/9;overflow:hidden}
+#fond{position:absolute;inset:0;overflow:hidden;contain:strict}
+#cv{display:block;position:relative;width:100%;height:100%}
+.play #scene{cursor:none}
+.panel{position:absolute;inset:0 auto 0 0;width:min(430px,100%);padding:28px 34px;background:var(--ink);display:flex;flex-direction:column;justify-content:safe center;gap:16px;overflow:auto}
+.wide{width:min(620px,100%)}
+h1,h2{font:600 104px/1 "Grenze Gotisch",Georgia,serif;color:var(--gold);margin:0}
+h2{font-size:54px}
+p{margin:0;max-width:36ch;text-wrap:pretty}
+nav{display:grid;gap:10px}
+button,input{font:700 20px/1.2 "Alegreya Sans",system-ui,sans-serif;min-height:50px;border:0;border-radius:2px;padding:10px 18px;color:var(--paper)}
+button{background:var(--red);text-align:left;cursor:pointer}
+:where(.souris) button:hover,button:focus{background:var(--gold);color:var(--ink);outline:0}
+button:disabled{opacity:.45;cursor:default}
+.low{background:#2a262e}
+.txt{background:none;font-size:16px;font-weight:500;min-height:44px;padding:6px 0;color:#b9b0a8}
+:where(.souris) .txt:hover,.txt:focus{background:none;color:var(--gold);text-decoration:underline}
+.row{display:flex;gap:18px}
+input{width:120px;background:#2a262e;text-transform:uppercase;letter-spacing:.12em}
+input:focus{outline:3px solid var(--gold)}
+.row button:not(.txt){flex:1}
+#code:not(:empty){font:700 60px/1.1 "Alegreya Sans",monospace;letter-spacing:.14em;color:var(--gold);user-select:all}
+table{border-collapse:collapse;width:100%;font-size:17px}
+td,th{text-align:left;padding:6px 10px 6px 0;border-bottom:1px solid #2a262e}
+th{color:var(--gold)}
+ul{margin:0;padding-left:20px;display:grid;gap:5px;font-size:17px}
+#wait{position:absolute;bottom:8%;background:var(--ink);padding:10px 22px;border-radius:2px}
+@media(max-width:600px){.panel{padding:20px}h1{font-size:60px}table{font-size:14px}}
+@media(max-height:560px){.panel{justify-content:start;gap:10px}h1{font-size:52px}}
+
+.large{width:min(560px,100%)}
+.tournoi{width:min(980px,100%);justify-content:start}
+.row{flex-wrap:wrap}
+[data-c],.joueur button{border-left:8px solid transparent}
+[data-c].low::after{content:" ⟳";opacity:.45}
+#joueurs{display:grid;gap:6px}
+.joueur{display:grid;grid-template-columns:1fr 160px 50px;gap:6px}
+.joueur input,.joueur button{min-height:42px;padding:6px 12px;width:auto}
+.nom{text-transform:none;letter-spacing:0}
+.joueur .x{text-align:center;padding:6px 0;border:0}
+#soirmsg:empty{display:none}
+.tete td{color:var(--gold);font-weight:700}
+.titre td{font-weight:700}
+#bilan td:nth-child(1){color:#b9b0a8}
+#temps{list-style:none;padding:0}
+#arbre{display:flex;gap:26px;overflow:auto;padding-bottom:10px;flex:1}
+#arbre table{max-width:420px;align-self:start}
+.tour{display:flex;flex-direction:column;justify-content:space-around;gap:10px;min-width:170px;flex:1;position:relative;padding-top:34px}
+.tour>b{position:absolute;top:0}
+.match{display:grid;background:#1d1a21;padding:5px 12px;border-left:4px solid #3a343f}
+.match.vif{border-color:var(--red);background:#2f1519}
+.match .g{font-weight:700;color:var(--gold)}
+.match .p{color:#8d858c;text-decoration:line-through}
+#lieu,#veille{position:absolute;left:0;right:0;text-align:center;pointer-events:none}
+#lieu{bottom:7%;font:600 40px/1 "Grenze Gotisch",Georgia,serif;text-shadow:0 0 6px #000,0 2px 0 #000;animation:lieu 3.2s both}
+#veille{bottom:1%;font-size:15px;text-shadow:0 0 4px #000}
+.play #veille{display:none}
+@keyframes lieu{0%{opacity:0}12%,70%{opacity:1}100%{opacity:0}}
+.txt[data-c]{border:0}
+#sonbloque{position:absolute;top:14%;background:var(--red);padding:10px 22px;border-radius:2px;font-weight:700;cursor:pointer;z-index:2}
+#levels small{display:block;font:500 15px/1.2 "Alegreya Sans",system-ui,sans-serif;opacity:.85}
